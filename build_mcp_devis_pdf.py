@@ -68,11 +68,11 @@ CSS = """
 body{background:#e9ebef;font-family:var(--sans);color:var(--navy2)}
 @page{size:A4;margin:0}
 .sheet{width:210mm;height:297mm;margin:22px auto;background:var(--paper);position:relative;
-  overflow:hidden;padding:13mm 16mm 13mm 16mm;box-shadow:0 20px 55px rgba(27,42,74,.15)}
+  overflow:hidden;padding:13mm 16mm 10mm 16mm;box-shadow:0 20px 55px rgba(27,42,74,.15)}
 @media print{.sheet{margin:0;box-shadow:none;page-break-after:always}
   .sheet:last-child{page-break-after:auto}}
 
-.folio{position:absolute;left:16mm;right:16mm;bottom:6mm;display:flex;
+.folio{position:absolute;left:16mm;right:16mm;bottom:4.5mm;display:flex;
   justify-content:space-between;border-top:1px solid var(--hair);padding-top:5px;
   font-size:7.2px;letter-spacing:.12em;text-transform:uppercase;color:var(--grey)}
 .folio b{color:var(--navy);font-weight:600}
@@ -134,11 +134,11 @@ tr.tot td{border-top:1.5px solid var(--navy);border-bottom:none;padding-top:6px;
   border-top:1px solid var(--hair);padding-top:5px}
 .fn b{color:var(--navy)}
 ul{margin:4px 0 0;padding-left:13px}
-li{font-size:9px;line-height:1.42;color:var(--navy2);margin-bottom:3px}
+li{font-size:9px;line-height:1.4;color:var(--navy2);margin-bottom:2px}
 li b{color:var(--navy)}
 
-.sig{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
-.sig div{border:1px solid var(--hair);padding:8px 10px;height:26mm}
+.sig{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:6px}
+.sig div{border:1px solid var(--hair);padding:6px 10px;height:11mm}
 .sig .h{font-size:7.2px;letter-spacing:.15em;text-transform:uppercase;color:var(--gold);
   font-weight:700;margin:0 0 3px}
 .sig p{font-size:8px;color:var(--grey);line-height:1.4}
@@ -189,26 +189,30 @@ The Audit Pareto of April 2026 ranks the gap as a named defect, <b>Usage IA non 
 publiques. Risque RGPD."</i> Across the material supplied, five passages describe AI logging.
 None describes it in operation.</p>
 
-<p>This devis covers the build and operation of that control: <b>a server PFG owns</b>, publishing
-an approved catalogue of named business questions, which decides what an assistant may be told,
-minimises what crosses the boundary, and records every call before answering it. It is built on
-Model Context Protocol, the open standard for connecting an assistant to approved functions.
-Staff keep Claude, ChatGPT and Copilot exactly as they are.</p>
+<p>This devis covers the build and operation of that control: <b>a governance layer PFG owns</b>,
+publishing an approved catalogue of named business questions, which decides what an assistant may
+be told, minimises what crosses the boundary, and records every call before answering it. It is
+built on Model Context Protocol, the open standard for connecting an assistant to approved
+functions. Staff keep Claude, ChatGPT and Copilot exactly as they are.</p>
 
-<div class="note"><p class="t">Current state, stated so the scope is not misread</p>
-<p>MCP appears in the material supplied as a label on one step of a four step workflow diagram,
-in a chantier recorded as <i>"en cours"</i> whose own caption reads <i>"Prompts pr&eacute;-&eacute;tablis +
-skills m&eacute;tier"</i>, and separately as an unresolved connector question with a platform vendor
-(<i>"MCP Oreus &agrave; reconfirmer"</i>). <b>Nothing supplied records an MCP server or integration in
-operation.</b> This devis prices building that layer, not connecting to an existing one.</p></div>
+<div class="note"><p class="t">Prerequisite. A data warehouse, and PFG does not have one</p>
+<p>The governance layer answers from <b>governed data</b>. It does not query production systems
+live, and it must not. Salesforce per query API limits make real time impossible, confirmed on
+7 July 2026 and validating Elric's export and job approach; Sage is hosted internally against a
+stated cryptovirus risk, so nothing dials in to it. The layer therefore reads a warehouse:
+extracted, minimised at ingest, versioned, freshness stamped. <b>A data warehouse is a
+prerequisite, not an option.</b> Your own IT lead records that none exists: <i>"Pas de vrai data
+warehouse : Power BI en substitut, &agrave; structurer."</i> Consequence, stated plainly: <b>Option B is
+not available to PFG at this date.</b> It is priced below for when it becomes available.</p></div>
 
-<h3><span>01</span>Included in both options</h3>
+<h3><span>01</span>Included in every option</h3>
 <table>
 <tr><th style="width:30%">Deliverable</th><th>Content</th></tr>
 <tr><td><b>Usage census and register</b></td><td>Interviews across the seven departments already using AI. A signed register of AI use cases, which discharges GDPR Article 30 on its own</td></tr>
 <tr><td><b>Function catalogue</b></td><td>A finite set of named business questions, drafted and approved with the Direction Juridique. Nothing is published without sign off. The assistant reaches nothing outside it</td></tr>
 <tr><td><b>Governed server</b></td><td>Six checks execute before any data reaches the model: scope against the caller's role, minimisation with a minimum cohort size, freshness stamping, provenance, policy including brand charter and contact frequency caps, and evidence. Any one of them refuses the call. If the log write fails, the call fails</td></tr>
-<tr><td><b>Connectors</b></td><td>Up to five source systems. Salesforce, Sage 100c, Digiforma, SharePoint and Microsoft 365, Wrike or GA4</td></tr>
+<tr><td><b>Data warehouse</b></td><td>Scheduled extraction from three source systems at establishment, landed and versioned, identifiers pseudonymised at ingest so the copy holds surrogate keys and not names. The approved catalogue defines what is extracted, so minimisation applies at ingest as well as at the boundary</td></tr>
+<tr><td><b>Semantic layer</b></td><td>Each governed function compiles to a named, versioned view over the warehouse, approved once with the Direction Juridique. The assistant never composes a query</td></tr>
 <tr><td><b>Audit export</b></td><td>Who asked what, when, against which records, under which lawful basis. Open format, exported on demand</td></tr>
 <tr><td><b>Quarterly review</b></td><td>Function catalogue reviewed with the Direction Juridique. PFG decides what is added, restricted or withdrawn</td></tr>
 </table>
@@ -230,57 +234,63 @@ tense, which several do, it is reported here as intent and not as fact.</p>
 # ============================================================ page 2
 P2 = TOP + """
 <p class="snum">02 &nbsp;&middot;&nbsp; Chiffrage</p>
-<h2>Two options. The difference is <em>who owns the maintenance risk</em></h2>
+<h2>Three options, and <em>only one is open to PFG today</em></h2>
 <div class="under"></div>
 
-<p>If <b>Bartholdi Labs hosts</b>, Bartholdi Labs owns the maintenance risk for a fixed monthly
-fee. When a source system changes a field and a governed function breaks, that is ours. When the
-Direction Juridique asks what left the building last quarter, the answer has to be available, and
-that is ours. PFG grants access, signs off the catalogue, and runs no infrastructure. If <b>PFG
-hosts</b>, PFG owns the maintenance risk and licences the software by the volume of data under
-governance.</p>
+<p>The warehouse holds the data. The governance layer decides what may be asked of it and records
+every call. The options differ on <b>who hosts each of the two</b>, and therefore on who owns the
+maintenance risk. Where Bartholdi Labs hosts, Bartholdi Labs owns that risk: a source system
+changes a field, a governed function breaks, and that is ours to fix.</p>
 
 <table class="price">
-<tr><th style="width:24%">Line</th><th style="width:38%">Option A, hosted by Bartholdi Labs</th><th>Option B, self hosted by PFG</th></tr>
-<tr><td><b>Establishment</b><br>one time, four weeks<br>30, 40 and 30 percent</td>
-    <td class="rec"><span class="big g">26 000 euro HT</span><br>Census, catalogue, server live against
-    three systems, on European sovereign infrastructure.<br>7 800 &nbsp;&middot;&nbsp; 10 400 &nbsp;&middot;&nbsp; 7 800</td>
-    <td><span class="big">41 000 euro HT</span><br>The above, plus deployment on PFG infrastructure,
-    hardening, source code remittance and escrow, runbook and DSI handover training.<br>
-    12 300 &nbsp;&middot;&nbsp; 16 400 &nbsp;&middot;&nbsp; 12 300</td></tr>
-<tr><td><b>Recurring</b><br>at the estimated band<br>1 TB to 5 TB</td>
-    <td class="rec"><span class="big g">3 200 euro HT</span> per month<br>Hosting, availability,
-    patching, connector maintenance, log custody and retention, audit export, quarterly review.
-    Twelve months, three months notice</td>
-    <td><span class="big">22 000 euro HT</span> per year<br>Licence, version updates, connector
-    maintenance, quarterly review. Excludes hosting, availability and on call, which PFG carries</td></tr>
-<tr class="tot"><td><b>Year one</b></td><td class="rec"><b>64 400 euro HT</b></td><td><b>63 000 euro HT</b></td></tr>
-<tr class="tot"><td><b>Year two onward</b></td><td class="rec"><b>38 400 euro HT</b></td><td><b>22 000 euro HT</b> plus PFG's own infrastructure and DSI time</td></tr>
+<tr><th style="width:21%">Line</th><th style="width:27%">A. Both hosted by Bartholdi Labs</th><th style="width:26%">B. Both hosted by PFG</th><th>C. Warehouse ours, layer at PFG</th></tr>
+<tr><td><b>Qualifies today</b></td>
+    <td class="rec"><b class="ok">Yes</b></td>
+    <td><b class="no">No.</b> Requires a warehouse PFG owns</td>
+    <td><b class="ok">Yes</b></td></tr>
+<tr><td><b>Establishment</b><br>one time<br>30, 40 and 30 percent</td>
+    <td class="rec"><span class="big g">26 000 euro HT</span><br>7 800, 10 400, 7 800</td>
+    <td><span class="big">41 000 euro HT</span><br>Plus warehouse build, on application<br>12 300, 16 400, 12 300</td>
+    <td><span class="big">35 000 euro HT</span><br>10 500, 14 000, 10 500</td></tr>
+<tr><td><b>Recurring</b><br>at the estimated<br>1 TB to 5 TB band</td>
+    <td class="rec"><span class="big g">3 200 euro HT</span> per month<br>Warehouse 1 900, governance layer 1 300. All inclusive</td>
+    <td><span class="big">22 000 euro HT</span> per year<br>Licence, updates, connector maintenance, quarterly review only</td>
+    <td><span class="big">44 800 euro HT</span> per year<br>Warehouse 22 800 hosted, plus 22 000 governance licence</td></tr>
+<tr class="tot"><td><b>Year one</b></td><td class="rec"><b>64 400 euro HT</b></td><td><b>63 000 euro HT</b> plus the warehouse</td><td><b>79 800 euro HT</b></td></tr>
+<tr class="tot"><td><b>Year two onward</b></td><td class="rec"><b>38 400 euro HT</b></td><td><b>22 000 euro HT</b> plus PFG infrastructure and DSI time</td><td><b>44 800 euro HT</b> plus PFG infrastructure</td></tr>
 </table>
 
-<h3><span>01</span>Licence bands, by governed data under management</h3>
+<p><b>Option A is recommended and is the only complete path available today.</b> Option B becomes
+available if and when PFG builds or buys a warehouse of its own, which is a platform programme of
+the kind the Audit Pareto already rejected as <i>"surdimensionn&eacute; pour la DSI r&eacute;elle"</i>. Option C
+keeps the policy and the audit log on PFG infrastructure while renting the warehouse. It is the
+most expensive of the three and does not achieve data residency, since the data still sits with
+us. Choose it for control, never for cost.</p>
+
+<h3><span>01</span>Bands, by governed data under management</h3>
 <table>
-<tr><th style="width:34%">Governed data</th><th style="width:33%">Option B, annual licence</th><th>Option A, monthly fee</th></tr>
-<tr><td>Up to 1 TB</td><td class="num">15 000 euro HT</td><td class="num">2 400 euro HT</td></tr>
-<tr><td><b>1 TB to 5 TB</b><span class="tag">estimated band for PFG</span></td><td class="num"><b>22 000 euro HT</b></td><td class="num"><b>3 200 euro HT</b></td></tr>
-<tr><td>5 TB to 20 TB</td><td class="num">32 000 euro HT</td><td class="num">4 400 euro HT</td></tr>
-<tr><td>Above 20 TB</td><td colspan="2">On application</td></tr>
+<tr><th style="width:28%">Governed data</th><th style="width:19%">Warehouse, hosted, monthly</th><th style="width:19%">Governance layer, hosted, monthly</th><th style="width:17%">Option A total, monthly</th><th>Governance licence, self hosted, annual</th></tr>
+<tr><td>Up to 1 TB</td><td class="num">1 200 euro</td><td class="num">1 200 euro</td><td class="num">2 400 euro</td><td class="num">15 000 euro</td></tr>
+<tr><td><b>1 TB to 5 TB</b><span class="tag">estimated band for PFG</span></td><td class="num"><b>1 900 euro</b></td><td class="num"><b>1 300 euro</b></td><td class="num"><b>3 200 euro</b></td><td class="num"><b>22 000 euro</b></td></tr>
+<tr><td>5 TB to 20 TB</td><td class="num">2 900 euro</td><td class="num">1 500 euro</td><td class="num">4 400 euro</td><td class="num">32 000 euro</td></tr>
+<tr><td>Above 20 TB</td><td colspan="4">On application</td></tr>
 </table>
-<p class="fn"><b>How the band was estimated.</b> Governed data means data reachable through the
-approved catalogue, not the whole estate: raw video in the Vimeo OTT library, Frame.io and the
-marketing NAS is indexed by metadata and transcript only, never by source file. On that basis
-SharePoint and Microsoft 365 contribute 400 GB to 2.5 TB, the DAM 50 to 300 GB, Salesforce with
-Wrike, Sage and Digiforma 30 to 115 GB, GA4 aggregates 5 to 20 GB and the audit log 10 to 60 GB a
-year. Central case around 1.5 TB. <b>These are estimates, not measurements: no storage volume
-figure appears in the material supplied.</b> Confirming the SharePoint tenant and NAS sizes would
-settle the band. The band is reviewed annually against measured volume, so an estimate that
-proves low is corrected rather than disputed.</p>
+<p class="fn"><b>How the band was estimated.</b> Governed data is what the approved catalogue can
+reach, not the whole estate: raw video in the Vimeo OTT library, Frame.io and the marketing NAS
+is indexed by metadata and transcript only, never by source file. On that basis SharePoint and
+Microsoft 365 contribute 400 GB to 2.5 TB, the DAM 50 to 300 GB, the business systems 35 to
+135 GB and the audit log 10 to 60 GB a year, for a central case near 1.5 TB. <b>These are
+estimates, not measurements: no storage volume figure appears in the material supplied.</b>
+Confirming the SharePoint tenant and NAS sizes settles the band, which is in any case reviewed
+annually against measured volume.</p>
 
 <h3><span>02</span>Options, on request</h3>
 <table>
-<tr><td style="width:62%"><b>Additional connected system</b>, beyond the five included</td><td class="num">4 500 euro HT each, one time</td></tr>
-<tr><td><b>Marketing decision layer.</b> GA4, Meta, Google Ads and Marketing Cloud, exposing content performance so generation is grounded in measured CTR and in the approved content brick library rather than in preference. Counts toward the five included</td><td class="num">9 500 euro HT, one time</td></tr>
-<tr><td><b>Audit evidence pack</b>, assembled for a Qualiopi cycle or a CNIL enquiry</td><td class="num">4 000 euro HT per cycle</td></tr>
+<tr><td style="width:62%"><b>Additional connected system</b>, beyond the three at establishment, priced by class because effort varies by an order of magnitude. <b>Direct</b>, a database we attach to, such as the WordPress estate. <b>API</b>, Salesforce, Wrike, Digiforma, SharePoint, GA4. <b>On premise</b>, Sage 100c, which has no direct network path</td>
+    <td class="num">Direct 1 800 euro HT<br>API 4 500 euro HT<br>On premise, after spike</td></tr>
+<tr><td><b>Data warehouse build on PFG infrastructure</b>, required for Option B</td><td class="num">On application, after a platform arbitration</td></tr>
+<tr><td><b>Marketing decision layer.</b> GA4, Meta, Google Ads and Marketing Cloud, so generation is grounded in measured CTR and the approved content brick library rather than in preference</td><td class="num">9 500 euro HT, one time</td></tr>
+<tr><td><b>Audit evidence pack</b>, for a Qualiopi cycle or a CNIL enquiry</td><td class="num">4 000 euro HT per cycle</td></tr>
 <tr><td><b>Additional days</b>, at the rates of the framework agreement</td><td class="num">1 500 Director, 1 200 Mentor, 600 engineer</td></tr>
 </table>
 
@@ -294,16 +304,15 @@ VAT is due by the Client under the reverse charge mechanism.</li>
 penalties at three times the legal interest rate in force, plus a fixed recovery indemnity of
 forty euro per unpaid invoice. Mission expenses are capped at 5 percent HT of fees.</li>
 <li><b>Intellectual property.</b> The Prestataire retains full ownership of its pre existing
-methodologies, models, templates, tools and software, consistent with Article 11 of the framework
-agreement. Under Option B the source code is <b>remitted and escrowed under licence</b>, which
-honours the commitment already made to PFG in April 2026. Remittance is not an assignment.</li>
+methodologies, models, tools and software, per Article 11 of the framework agreement. Under
+Options B and C the source code is <b>remitted and escrowed under licence</b>, honouring the
+commitment made in April 2026. Remittance is not an assignment.</li>
 <li><b>Personal data.</b> PFG is the controller, the Prestataire acts as processor within the
 meaning of Article 28 GDPR, and the data processing agreement at Annexe 3 of the framework
 agreement applies unchanged.</li>
 <li><b>Reversibility.</b> If PFG stops the service, every tool continues to work exactly as it
-does today. There is no lock in.</li>
-<li>This devis is governed by the lettre de mission of 19 April 2026 and is valid until
-<b>29 September 2026</b>.</li>
+does today. There is no lock in. This devis is governed by the lettre de mission of 19 April 2026
+and is valid until <b>29 September 2026</b>.</li>
 </ul>
 
 <div class="sig">

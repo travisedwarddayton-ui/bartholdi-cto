@@ -17,7 +17,7 @@ Travis Dayton's CTO engagement with Bartholdi Advisory, and the Planet Fitness G
 | `PFG_MCP_Governance_Business_Case.pdf` | `build_mcp_governance_pdf.py` | Ten page business case: hosted MCP servers as a governance service |
 | `PFG_MCP_Governed_Server_Offer.pdf` | `build_mcp_offer_pdf.py` | Two page CTO decision note, internal: sell or not, and at what price |
 | `PFG_MCP_Proposal.pdf` | `build_mcp_proposal_pdf.py` | Two page client facing proposal. Hosted vs self hosted, split on who owns the maintenance risk |
-| `PFG_MCP_Devis.pdf` | `build_mcp_devis_pdf.py` | **Two page quotation.** Named parties, line items, licence bands, terms, signature block. Re-derived from the database, not from any prior deliverable |
+| `PFG_MCP_Devis.pdf` | `build_mcp_devis_pdf.py` | **Two page quotation.** Three options, licence bands by TB, terms, signature block. Re-derived from the database, not from any prior deliverable |
 | `Travis-Dayton-Bio.pdf` | `build_bio_pdf.py` | Bio |
 
 Each `build_*.py` writes an HTML intermediate then renders it with headless Chrome.
@@ -59,6 +59,25 @@ Two traps it exists to catch, both of which bit during drafting:
    them.** A sentence that reads coherently after de interleaving may never appear
    in the document. The harness normalises whitespace before matching, and any
    quote it cannot reproduce contiguously is downgraded to a cited finding.
+
+### Qualification rule: no data warehouse, no self hosting
+
+The governance layer reads a **warehouse**, never live production systems. DuckDB 1.5.4
+attaches only to Postgres, MySQL, SQLite, ODBC and files; there is no connector for
+Salesforce, SharePoint, Wrike, Digiforma, GA4 or Sage. Salesforce real time is impossible
+regardless: *"limitations par requete API tres contraignantes, impossibilite de faire du
+temps reel"* (Alexandre, 7 July 2026, validating Elric's export and job approach). Sage is
+on premise against a stated cryptovirus risk, so nothing dials in.
+
+**PFG has no warehouse.** Elric: *"Pas de vrai data warehouse : Power BI en substitut, a
+structurer."* So Option B, self hosting, is closed to them today. The devis says so on its
+face. See `feedback_ai_governance_requires_warehouse` in auto memory.
+
+| Option | Warehouse | Governance layer | Year one | Qualifies today |
+|---|---|---|---|---|
+| A | ours | ours | 64 400 EUR HT | **Yes**, recommended |
+| B | PFG's | PFG's | 63 000 plus a warehouse build | **No** |
+| C | ours | PFG's | 79 800 EUR HT | Yes, dearest, no data residency |
 
 ### Live defects, 31 July 2026
 
