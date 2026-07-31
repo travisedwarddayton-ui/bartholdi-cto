@@ -150,12 +150,13 @@ P1 = """
 <h2>A governed access layer for AI, <em>which you already specified</em></h2>
 <div class="under"></div>
 
-<p class="lede">PFG runs AI in seven departments today. Claude is already configured to call
-external functions through Model Context Protocol, with two custom Skills in production,
-<b>pfg.brainstorm</b> and <b>pfg.landing-page</b>, and n8n agents for SEO and support. What
-does not exist is <b>a server PFG owns</b>, which is where an allowlist, a minimisation
-boundary and an audit log would live. This proposal supplies that server, and nobody changes
-tools to use it.</p>
+<p class="lede">PFG runs AI in seven departments today, largely through what your own IT
+synthesis calls <i>"initiatives spontan&eacute;es de Key Users"</i>. The IT and Marketing record of
+19 May 2026 names Claude and MCP as the integration step of a standardised workflow, listed
+there among <i>"les 4 chantiers en cours"</i> alongside Claude business Skills and n8n agents.
+Nothing supplied to date records an MCP server in operation anywhere in the group, and the
+connector question is still open. <b>That is the timing of this proposal.</b> The integration
+layer is being chosen now, so governance can be built into it rather than retrofitted later.</p>
 
 <h3><span>01</span>The requirement is already written, in your own audits</h3>
 
@@ -187,11 +188,12 @@ refuses the call.</p>
 </table>
 
 <h3><span>03</span>The first application: marketing that decides from measurement</h3>
-<p>PFG already generates landing pages and emails from Figma through Claude. Nothing measured
-tells it <b>which</b> to generate. Performance is tracked on Google Ads, LinkedIn Ads and Meta
-against <i>"le ROI, le CPA [...] le CTR (Taux de Clic)"</i>, while the Communication and
-Acquisition audit records no bidirectional integration between Salesforce, Marketing Cloud and
-GA4. The measurement exists, and never reaches the thing doing the writing.</p>
+<p>PFG already generates landing pages and emails from Figma designs through Claude, recorded
+on 19 May as <i>"G&eacute;n&eacute;ration r&eacute;ussie &agrave; partir de Figma, quelques bugs mineurs identifi&eacute;s"</i>.
+What that generation has no access to is a measured input. Performance is tracked on Google Ads,
+LinkedIn Ads and Meta against <i>"le ROI, le CPA [...] le CTR (Taux de Clic)"</i>, while the
+Communication and Acquisition audit records no bidirectional integration between Salesforce,
+Marketing Cloud and GA4. The measurement exists, and never reaches the thing doing the writing.</p>
 
 <div class="grid3">
   <div class="card"><p class="t">Knowledge base</p>
@@ -208,20 +210,18 @@ GA4. The measurement exists, and never reaches the thing doing the writing.</p>
 <p>The same pattern extends to Qualiopi proof completeness for Jobifit, without a trainee
 record ever crossing the boundary.</p>
 
-<h3><span>04</span>What would be connected, and how much data that is</h3>
-<p>Governed data means data reachable through the approved function catalogue, not the whole
-estate. The largest exclusion is raw video: the Vimeo OTT library, Frame.io and the marketing
-NAS are indexed by metadata and transcript, never by source file.</p>
+<h3><span>04</span>What this asks of your teams, stated honestly</h3>
+<p>Because the integration step is not yet built, this is not a configuration change. It is the
+build of that step, with governance included from the first call. The design commitment that
+follows is that <b>the governed path has to be faster than the ungoverned one</b>. Staff adopt it
+because calling an approved function beats pasting a spreadsheet into a prompt, not because a
+policy tells them to.</p>
 
-<table class="tight">
-<tr><th style="width:34%">Source in your estate</th><th style="width:38%">Basis for the estimate</th><th>Governed volume</th></tr>
-<tr><td>SharePoint and Microsoft 365</td><td>94 workstations, contracts, training agreements, correspondence</td><td>400 GB to 2.5 TB</td></tr>
-<tr><td>DAM and marketing NAS</td><td>Metadata, transcripts and text only. Source video excluded</td><td>50 to 300 GB</td></tr>
-<tr><td>Salesforce, Wrike, Sage 100c, Digiforma</td><td>2 500 partner clubs across 48 countries, campaign plans, ledgers, trainee records</td><td>30 to 115 GB</td></tr>
-<tr><td>GA4 and advertising platforms</td><td>Governed aggregates, not the raw BigQuery event export</td><td>5 to 20 GB</td></tr>
-<tr><td>Audit log</td><td>Grows with call volume, retained beyond the six month statutory minimum</td><td>10 to 60 GB per year</td></tr>
-<tr><td colspan="2"><b>Estimated total, central case around 1.5 TB</b></td><td class="ok"><b>0.5 TB to 3 TB</b></td></tr>
-</table>
+<p>One consequence worth naming. Your architecture work is still weighing a hybrid of Claude
+with a sovereign platform alongside it, and connector availability on that platform is recorded
+as unconfirmed. A governed server of your own is the component that does not depend on how that
+decision goes. It sits above whichever engines you choose, and it is where the allowlist, the
+minimisation boundary and the audit log live in either case.</p>
 
 """
 
@@ -233,10 +233,9 @@ P2 = """
 
 <div class="risk"><p class="t">Stated plainly</p>
 <p>If <b>Bartholdi hosts</b> it, Bartholdi owns the maintenance risk, for a fixed monthly fee.
-When Salesforce changes a field and a governed function breaks, that is ours. When an audit
-export is due, that is ours. When the Direction Juridique asks what left the building last
-quarter, the answer has to be available, and that is ours. PFG grants access and signs off the
-function catalogue. PFG runs no infrastructure at all.<br><br>
+When Salesforce changes a field and a governed function breaks, that is ours. When the Direction
+Juridique asks what left the building last quarter, the answer has to be available, and that is
+ours. PFG grants access and signs off the function catalogue, and runs no infrastructure.<br><br>
 If <b>PFG hosts</b> it, PFG owns the maintenance risk, and licences the software by
 <b>the volume of data under governance</b>. Bartholdi supplies the software, the updates and the
 connector maintenance. Availability, infrastructure and on call belong to the DSI.</p></div>
@@ -263,8 +262,7 @@ connector maintenance. Availability, infrastructure and on call belong to the DS
     <li>European sovereign infrastructure, included</li>
     <li>Log custody, retention and audit export on demand</li>
     <li>Connector maintenance and quarterly catalogue review with Juridique</li>
-    <li>Twelve month term, three months notice</li>
-    <li>Milestones 7 800, 10 400, 7 800</li></ul></div>
+    <li>Twelve month term, three months notice. Milestones 7 800, 10 400, 7 800</li></ul></div>
   <div class="opt"><p class="h">Option B, self hosted</p>
     <p class="big">41 000 euro HT</p><p class="sub">build and transfer, one time, then 22 000 per year</p>
     <p><b>Year one 63 000 euro HT.</b> Year two onward 22 000, plus PFG infrastructure and roughly two DSI days a month.</p>
@@ -272,35 +270,46 @@ connector maintenance. Availability, infrastructure and on call belong to the DS
     <li>Source code remitted, as already committed in April 2026</li>
     <li>Runbook and DSI handover training</li>
     <li>Version updates, connector maintenance, quarterly catalogue review</li>
-    <li>Excludes hosting, availability and on call</li>
-    <li>Milestones 12 300, 16 400, 12 300</li></ul></div>
+    <li>Excludes hosting, availability and on call. Milestones 12 300, 16 400, 12 300</li></ul></div>
 </div>
 
-<p>The estimate on page one places PFG in the <b>1 TB to 5 TB</b> band with headroom. Two
-decisions would move it up: exporting raw GA4 events rather than governed aggregates, or
-indexing full transcripts across the entire video library. Both are yours to make, and the band
-is reviewed annually against measured volume rather than fixed at signature.</p>
+<h3><span>01</span>How the band was estimated, and what it excludes</h3>
+<p>Governed data means data reachable through the approved function catalogue, not the whole
+estate. The largest exclusion is raw video: the Vimeo OTT library, Frame.io and the marketing
+NAS are indexed by metadata and transcript, never by source file.</p>
 
-<h3><span>01</span>Extensions and terms</h3>
+<table class="tight">
+<tr><th style="width:34%">Source in your estate</th><th style="width:38%">Basis for the estimate</th><th>Governed volume</th></tr>
+<tr><td>SharePoint and Microsoft 365</td><td>94 workstations, contracts, training agreements, correspondence</td><td>400 GB to 2.5 TB</td></tr>
+<tr><td>DAM and marketing NAS</td><td>Metadata, transcripts and text only. Source video excluded</td><td>50 to 300 GB</td></tr>
+<tr><td>Salesforce, Wrike, Sage 100c, Digiforma</td><td>2 500 partner clubs across 48 countries, campaign plans, ledgers, trainee records</td><td>30 to 115 GB</td></tr>
+<tr><td>GA4 and advertising platforms</td><td>Governed aggregates, not the raw BigQuery event export</td><td>5 to 20 GB</td></tr>
+<tr><td>Audit log</td><td>Grows with call volume, retained beyond the six month statutory minimum</td><td>10 to 60 GB per year</td></tr>
+<tr><td colspan="2"><b>Estimated total, central case around 1.5 TB</b></td><td class="ok"><b>0.5 TB to 3 TB</b></td></tr>
+</table>
+
+<p>Two decisions would move PFG up a band: exporting raw GA4 events rather than governed
+aggregates, or indexing full transcripts across the video library. The band is reviewed annually
+against measured volume, not fixed at signature.</p>
+
+<h3><span>02</span>Extensions and terms</h3>
 <table class="tight">
 <tr><td style="width:52%"><b>Additional connected system</b> beyond the five included</td><td>4 500 euro HT, one time each</td></tr>
 <tr><td><b>Marketing decision layer.</b> GA4, Meta, Google Ads and Marketing Cloud, delivering the two function families on page one. Counts toward the five included</td><td>9 500 euro HT, one time</td></tr>
 <tr><td><b>Audit evidence pack.</b> Assembly for a Qualiopi cycle or a CNIL enquiry</td><td>4 000 euro HT per cycle</td></tr>
 <tr><td><b>Days beyond the service</b>, at the rates in the existing framework agreement</td><td>1 500 Director, 1 200 Mentor, 600 engineer</td></tr>
-<tr><td><b>Payment</b>, mirroring the letter of engagement of 19 April 2026</td><td>30, 40 and 30 percent. 30 days from invoice. Expenses capped at 5 percent</td></tr>
 </table>
 
-<p class="fn"><b>Basis of the volume estimate on page one.</b> Those are engineering estimates
-built from the infrastructure map in your IT service synthesis, not measurements: no storage
-volume figure exists in the material supplied to date. Confirming the SharePoint tenant size and
-the marketing NAS size would settle the band in a single exchange, and because the band is
-reviewed annually against measured volume, an estimate that proves low does not become a
-dispute.</p>
+<p class="fn"><b>Basis of the volume estimate.</b> Engineering estimates built from the
+infrastructure map in your IT service synthesis, not measurements: no storage volume figure
+exists in the material supplied to date. Confirming the SharePoint tenant size and the marketing
+NAS size would settle the band in a single exchange.</p>
 <p class="fn"><b>Pricing basis.</b> Fees are built from the day rates and the forfait structure
 already agreed between PFG and Bartholdi: 1 500 euro Director, 1 200 euro Mentor, 600 euro
-engineer, with programme governance forfaitised at 15 percent, milestones at 30, 40 and 30
-percent, and expenses capped at 5 percent. Reversible by design: if PFG stops the service, every
-tool continues to work exactly as it does today.</p>
+engineer, with programme governance forfaitised at 15 percent. Payment mirrors the letter of
+engagement of 19 April 2026: milestones at 30, 40 and 30 percent, 30 days from invoice, expenses
+capped at 5 percent. Reversible by design: if PFG stops the service, every tool continues to
+work exactly as it does today.</p>
 """
 
 HTML.write_text(

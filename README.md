@@ -16,7 +16,8 @@ Travis Dayton's CTO engagement with Bartholdi Advisory, and the Planet Fitness G
 | `PFG_Current_State_Architecture.pdf` | `build_pfg_architecture.py` | PFG current state architecture, A4 landscape |
 | `PFG_MCP_Governance_Business_Case.pdf` | `build_mcp_governance_pdf.py` | Ten page business case: hosted MCP servers as a governance service |
 | `PFG_MCP_Governed_Server_Offer.pdf` | `build_mcp_offer_pdf.py` | Two page CTO decision note, internal: sell or not, and at what price |
-| `PFG_MCP_Proposal.pdf` | `build_mcp_proposal_pdf.py` | Two page client facing proposal. Hosted vs self hosted, split on who owns the maintenance risk. Self host licence banded by terabytes under governance |
+| `PFG_MCP_Proposal.pdf` | `build_mcp_proposal_pdf.py` | Two page client facing proposal. Hosted vs self hosted, split on who owns the maintenance risk |
+| `PFG_MCP_Devis.pdf` | `build_mcp_devis_pdf.py` | **Two page quotation.** Named parties, line items, licence bands, terms, signature block. Re-derived from the database, not from any prior deliverable |
 | `Travis-Dayton-Bio.pdf` | `build_bio_pdf.py` | Bio |
 
 Each `build_*.py` writes an HTML intermediate then renders it with headless Chrome.
@@ -59,11 +60,27 @@ Two traps it exists to catch, both of which bit during drafting:
    in the document. The harness normalises whitespace before matching, and any
    quote it cannot reproduce contiguously is downgraded to a cited finding.
 
-**Known defect, not yet fixed.** `build_mcp_governance_pdf.py` quotes the 19 May slide
-as *"premiers resultats concluants"*. That string is **not contiguous** in
-`IA_IT_Marketing_19052026.pdf`; the two column extraction reads *"Premiers resultats et
-IA. concluants."* Trap 2 above, caught after that PDF shipped. The two page offer note
-cites it as a finding instead. Fix the ten page version before it is sent again.
+### Live defects, 31 July 2026
+
+**1. The MCP current state claim is FALSE and is live in two shipped PDFs.**
+`build_mcp_governance_pdf.py` asserts *"PFG's teams already use it, on the client side"*
+and *"Claude configured as an MCP client"*; `build_mcp_offer_pdf.py` escalates it to
+*"already run Claude as an MCP client ... in production"*. Nothing in the corpus supports
+either. All 17 MCP mentions are: a label on box 3 of a four box diagram under
+*"Chantier #3 Le workflow standardise"*, inside *"les 4 chantiers en cours"*, whose own
+caption reads *"Prompts pre-etablis + skills metier"*; an unresolved vendor question
+(*"MCP Oreus a reconfirmer"*, *"Pas de connecteur MCP natif"*); or Dev-id's offered scope.
+**Root cause:** a prior deliverable was used as a source. See
+`feedback_never_source_from_prior_deliverable` in auto memory. `PFG_MCP_Devis.pdf` was
+re-derived from the database and states the true current state explicitly. **The other two
+PDFs still need fixing.**
+
+**2. Correction to a note previously recorded here.** An earlier revision of this README
+claimed *"premiers resultats concluants"* is not contiguous. That is wrong. It is not
+contiguous in `IA_IT_Marketing_19052026.pdf` (two column slide) but **is** contiguous in
+`IT_PFG_Synthese_2.pdf`, where it attaches to *"Generation de landings & emails depuis
+Figma"*, the Claude generation item, and NOT to the MCP methodology item. `verify_claims.py`
+scores it SUPPORTED. Run the harness before recording a defect.
 
 ### Commercial anchors in the corpus
 
