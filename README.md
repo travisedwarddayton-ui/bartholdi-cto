@@ -15,6 +15,7 @@ Travis Dayton's CTO engagement with Bartholdi Advisory, and the Planet Fitness G
 | `Bartholdi_CTO_Debrief_30Jul2026.pdf` | `build_debrief_pdf.py` | Six page debrief drawn from the whole document corpus |
 | `PFG_Current_State_Architecture.pdf` | `build_pfg_architecture.py` | PFG current state architecture, A4 landscape |
 | `PFG_MCP_Governance_Business_Case.pdf` | `build_mcp_governance_pdf.py` | Ten page business case: hosted MCP servers as a governance service |
+| `PFG_MCP_Governed_Server_Offer.pdf` | `build_mcp_offer_pdf.py` | Two page CTO decision note: sell or not, and at what price. Hosted vs self hosted |
 | `Travis-Dayton-Bio.pdf` | `build_bio_pdf.py` | Bio |
 
 Each `build_*.py` writes an HTML intermediate then renders it with headless Chrome.
@@ -56,6 +57,25 @@ Two traps it exists to catch, both of which bit during drafting:
    them.** A sentence that reads coherently after de interleaving may never appear
    in the document. The harness normalises whitespace before matching, and any
    quote it cannot reproduce contiguously is downgraded to a cited finding.
+
+**Known defect, not yet fixed.** `build_mcp_governance_pdf.py` quotes the 19 May slide
+as *"premiers resultats concluants"*. That string is **not contiguous** in
+`IA_IT_Marketing_19052026.pdf`; the two column extraction reads *"Premiers resultats et
+IA. concluants."* Trap 2 above, caught after that PDF shipped. The two page offer note
+cites it as a finding instead. Fix the ten page version before it is sent again.
+
+### Commercial anchors in the corpus
+
+Prices in any PFG proposal are built from documents in the estate, never from a rate card:
+
+| Anchor | Value | Source |
+|---|---|---|
+| Signed forfait, twelve weeks | 60 000 EUR HT, paid 18 000 / 24 000 / 18 000 | `Contrat-Planet-Fitness-V3-Letztec-Bartholdi Labs.docx` |
+| Day rates | 1 500 Director, 1 200 Mentor, expenses capped at 5 percent | same |
+| Outsourced engineer day, pilotage at 15 percent | 600 EUR HT, half an engineer for three months is 20 700 | `Devis Letztec Plateau Agents IA.pdf` |
+| Claude premium licence, escalated to the CEO for approval | roughly 90 EUR per month per licence | `IA_IT_Marketing_19052026.pdf` |
+| DSI capacity ceiling | 261 tickets and 68,85 person days, March to June 2026 | `IT_PFG_Synthese_2.pdf` |
+| Already promised in writing | sovereign European hosting **and source code remittance** | Audit Pareto deck, April 2026 |
 
 ## Key findings
 
