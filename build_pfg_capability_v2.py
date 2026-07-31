@@ -22,6 +22,8 @@ from __future__ import annotations
 import pathlib
 import subprocess
 
+from pfg_star_diagram import svg as star_svg
+
 HERE = pathlib.Path(__file__).parent
 HTML = HERE / "pfg_capability_v2.html"
 PDF = HERE / "PFG_AI_Governance_Capability_v2.pdf"
@@ -83,6 +85,8 @@ figcaption{font-size:8.3px;color:var(--grey);margin:5px 0 0;line-height:1.45;fon
    than the page stays legible instead of being shrunk to a sliver. */
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:9px;align-items:start;margin:10px 0 0}
 .pair figure{margin:0}
+.star{border:1px solid var(--hair);border-radius:8px;background:#fff;padding:6px 4px;margin:9px 0 0}
+.star svg{display:block;width:100%;height:auto}
 
 table{width:100%;border-collapse:collapse;margin-top:8px;font-size:9.1px}
 table th{text-align:left;font-size:7.4px;letter-spacing:.14em;text-transform:uppercase;
@@ -393,7 +397,7 @@ deliberate and honest: the registry names the work, it does not claim the work i
 """
 
 P7 = """
-<p class="snum">07 &nbsp;&middot;&nbsp; In use</p>
+<p class="snum">08 &nbsp;&middot;&nbsp; In use</p>
 <h2>The assistant your teams already have, <em>pointed at your data</em></h2>
 <div class="under"></div>
 
@@ -428,7 +432,7 @@ reading it in a year.</p></div>
 """
 
 P8 = """
-<p class="snum">08 &nbsp;&middot;&nbsp; What it found</p>
+<p class="snum">09 &nbsp;&middot;&nbsp; What it found</p>
 <h2>An answer with its governance <em>attached to it</em></h2>
 <div class="under"></div>
 
@@ -460,7 +464,7 @@ time of writing the chain held <b>177 entries and verified intact</b>.</p></div>
 """
 
 P9 = """
-<p class="snum">09 &nbsp;&middot;&nbsp; Beyond retrieval</p>
+<p class="snum">10 &nbsp;&middot;&nbsp; Beyond retrieval</p>
 <h2>Analysis across the corpus, <em>from the governed side</em></h2>
 <div class="under"></div>
 
@@ -493,7 +497,7 @@ approved sources every claim came from.</p></div>
 """
 
 P10 = """
-<p class="snum">10 &nbsp;&middot;&nbsp; Commercial</p>
+<p class="snum">12 &nbsp;&middot;&nbsp; Commercial</p>
 <h2>Sixty thousand euro a year, <em>paid annually in advance</em></h2>
 <div class="under"></div>
 
@@ -552,10 +556,96 @@ accounted for by the client under the intra community reverse charge. The licenc
 annually and either party may decline renewal.</p>
 """
 
+PSTAR = """
+<p class="snum">07 &nbsp;&middot;&nbsp; One place</p>
+<h2>Every system you run, one layer, <em>any assistant</em></h2>
+<div class="under"></div>
+
+<p class="lede">This is the shape of it. Sources on the outside, one governed layer in the
+middle, and the assistant your teams already open on the other side. The value is not only that
+the layer controls access. It is that <b>everything arrives in one place</b>, so a question can
+be answered from all of it at once instead of from whichever system the person happened to
+remember.</p>
+
+<div class="star">""" + star_svg() + """</div>
+<figcaption>Eighteen of the thirty two systems on the registry. The layer is the only thing
+between them and the assistant, which is why the control holds and why the answer can be
+coherent across all of them.</figcaption>
+
+<h3><span>01</span>Why one place changes the output, not just the risk</h3>
+<p>Content built from one source is a summary. Content built from the audit, the campaign
+results, the CRM and the brand guidelines together is <b>coherent and integrated</b>, and it is
+that second kind your teams currently cannot produce without a week of gathering. The gathering
+is the cost. Remove it and the same people produce more, of a better kind, without working
+longer.</p>
+
+<h3><span>02</span>One interface, not one integration per tool</h3>
+<p>The connection is the Model Context Protocol, an open standard rather than a private
+arrangement with one vendor. Claude is connected and verified today. Another assistant is a
+setting, not a project, and none of them gets its own private path to your data. That is what
+keeps the control in one place as the tools change, which on the evidence of the last two years
+they will.</p>
+"""
+
+PVALUE = """
+<p class="snum">11 &nbsp;&middot;&nbsp; What it is worth</p>
+<h2>The volume ambition is already <em>in your own audit</em></h2>
+<div class="under"></div>
+
+<p class="lede">The numbers below are not ours. Every one of them is quoted from documents PFG
+produced, which is the only kind that survives a finance review.</p>
+
+<table>
+<tr><th style="width:44%">Your own document says</th><th style="width:16%">Figure</th><th>Source</th></tr>
+<tr><td>Current production volume, and the target</td><td><b>50 to 200</b> per month</td><td>Service Audiovisuel audit</td></tr>
+<tr><td>Content produced with the same resources</td><td><b>plus 40 percent</b></td><td>Service Audiovisuel, gains quantified at 12 months</td></tr>
+<tr><td>Average production time</td><td><b>minus 30 percent</b></td><td>Service Audiovisuel, operational KPI at 12 months</td></tr>
+<tr><td>Time spent searching for assets, through AI indexing</td><td><b>minus 70 percent</b></td><td>Service Audiovisuel, gains quantified</td></tr>
+<tr><td>Rounds of revision, through better briefs</td><td><b>minus 50 percent</b></td><td>Service Audiovisuel, gains quantified</td></tr>
+<tr><td>Reference day rate, Mentor</td><td><b>1 200 euro</b> HT</td><td>Signed framework agreement, article 2</td></tr>
+</table>
+
+<p>Note what the audit says the mechanism is: <b>indexing and search</b>. Not more people, not
+more software licences. A single indexed place that can be asked a question. That is precisely
+what this layer is, and it arrives without waiting for the media asset management programme.</p>
+
+<h3><span>01</span>The arithmetic, at your own conservative figure</h3>
+<p>Take 50 per month as the baseline your audit states, and take <b>plus 30 percent</b>, which
+is below the plus 40 percent your own audit forecasts. That is 15 more per month, <b>180 more
+per year</b>. Against a 60 000 euro licence, each additional piece costs <b>333 euro</b>. At the
+contractual Mentor rate of 1 200 euro a day, the licence pays for itself if producing one more
+piece would otherwise take more than <b>about two hours</b> of professional time.</p>
+
+<div class="dark"><p class="t">The break even, stated so it can be checked</p>
+<p>The licence is <b>50 days</b> of Mentor time a year at your own contractual rate, or 40 days
+of Director time. It has to release roughly <b>two hours per additional piece of content</b> to
+return that. Everything above that line is margin.</p></div>
+
+<h3><span>02</span>Sensitivity, so the case does not rest on one assumption</h3>
+<table>
+<tr><th>If the uplift is only</th><th class="num">More per month</th><th class="num">More per year</th><th class="num">Licence per extra piece</th><th class="num">Break even per piece</th></tr>
+<tr><td>plus 10 percent</td><td class="num">5</td><td class="num">60</td><td class="num">1 000 euro</td><td class="num">0.83 of a day</td></tr>
+<tr><td>plus 20 percent</td><td class="num">10</td><td class="num">120</td><td class="num">500 euro</td><td class="num">0.42 of a day</td></tr>
+<tr><td><b>plus 30 percent</b></td><td class="num"><b>15</b></td><td class="num"><b>180</b></td><td class="num"><b>333 euro</b></td><td class="num"><b>0.28 of a day</b></td></tr>
+<tr><td>plus 40 percent, your own forecast</td><td class="num">20</td><td class="num">240</td><td class="num">250 euro</td><td class="num">0.21 of a day</td></tr>
+</table>
+
+<p>Even at a third of the uplift your own audit forecasts, the licence returns itself if it
+saves under one day per additional piece. The case does not depend on the optimistic figure,
+which is the point of showing the range.</p>
+
+<p class="fn"><b>What this does not claim.</b> The 50 per month baseline is the audiovisual
+figure from your own audit. If the real number across marketing and communication is different,
+the sensitivity table gives the answer at any uplift, and only the first column changes. The
+minus 70 percent search figure is your audit's forecast for indexed search generally; this layer
+delivers that for documents and transcripts today, and a dedicated media asset manager remains
+the right tool for raw video.</p>
+"""
+
 PAGES = [COVER,
          sheet(P1, "02"), sheet(P2, "03"), sheet(P3, "04"), sheet(P4, "05"),
-         sheet(P5, "06"), sheet(P6, "07"), sheet(P7, "08"), sheet(P8, "09"),
-         sheet(P9, "10"), sheet(P10, "11")]
+         sheet(P5, "06"), sheet(P6, "07"), sheet(PSTAR, "08"), sheet(P7, "09"),
+         sheet(P8, "10"), sheet(P9, "11"), sheet(PVALUE, "12"), sheet(P10, "13")]
 
 HTML.write_text(
     '<!doctype html><html lang="en"><head><meta charset="utf-8">'
