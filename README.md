@@ -15,7 +15,8 @@ Travis Dayton's CTO engagement with Bartholdi Advisory, and the Planet Fitness G
 | `Bartholdi_CTO_Debrief_30Jul2026.pdf` | `build_debrief_pdf.py` | Six page debrief drawn from the whole document corpus |
 | `PFG_Current_State_Architecture.pdf` | `build_pfg_architecture.py` | PFG current state architecture, A4 landscape |
 | `PFG_MCP_Governance_Business_Case.pdf` | `build_mcp_governance_pdf.py` | Ten page business case: hosted MCP servers as a governance service |
-| `PFG_MCP_Governed_Server_Offer.pdf` | `build_mcp_offer_pdf.py` | Two page CTO decision note: sell or not, and at what price. Hosted vs self hosted |
+| `PFG_MCP_Governed_Server_Offer.pdf` | `build_mcp_offer_pdf.py` | Two page CTO decision note, internal: sell or not, and at what price |
+| `PFG_MCP_Proposal.pdf` | `build_mcp_proposal_pdf.py` | Two page client facing proposal. Hosted vs self hosted, split on who owns the maintenance risk. Self host licence banded by terabytes under governance |
 | `Travis-Dayton-Bio.pdf` | `build_bio_pdf.py` | Bio |
 
 Each `build_*.py` writes an HTML intermediate then renders it with headless Chrome.
@@ -76,6 +77,22 @@ Prices in any PFG proposal are built from documents in the estate, never from a 
 | Claude premium licence, escalated to the CEO for approval | roughly 90 EUR per month per licence | `IA_IT_Marketing_19052026.pdf` |
 | DSI capacity ceiling | 261 tickets and 68,85 person days, March to June 2026 | `IT_PFG_Synthese_2.pdf` |
 | Already promised in writing | sovereign European hosting **and source code remittance** | Audit Pareto deck, April 2026 |
+
+**What the corpus does NOT contain.** Checked explicitly, twice:
+
+- **No storage volume figure.** Not one GB or TB number anywhere in the 53 documents. The
+  terabyte bands in `PFG_MCP_Proposal.pdf` are engineering estimates derived from the
+  infrastructure map in `IT_PFG_Synthese_2.pdf` (70 PC + 24 Mac, Salesforce, Sage 100C,
+  marketing NAS, Vimeo OTT, GA4 + BigQuery). Central case ~1.5 TB, band 0.5 to 3 TB, which
+  puts PFG in the 1 to 5 TB tier. The proposal states this is an estimate and makes the band
+  a variable reviewed annually rather than a fixed assumption.
+- **No infrastructure run cost.** The only figure in reach is Travis's own ballpark in
+  `email_yves_31jul2026.md` (20 USD per TB per month, near 1 200 a month compute), explicitly
+  flagged as pending volumes.
+- **Precedent is to pass infrastructure through, not bundle it.** Letztec excludes it:
+  *"La prestation Dev-id n'inclut pas les coûts Oreus (abonnement plateforme, puissance de
+  calcul, tokens), refacturés séparément."* The hosted option in the proposal bundles it and
+  therefore carries that risk. Deliberate, and it is what the monthly fee is buying.
 
 ## Key findings
 
