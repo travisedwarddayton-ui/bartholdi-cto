@@ -73,10 +73,19 @@ START_FOR_DUE = {
     "2026-09-04": "2026-08-24",
 }
 
-# The pillar cards get a span so Timeline shows five epic bars above the tasks.
-# The window is today to the steering committee, which is the current horizon,
-# not the life of the chantier.
-PILLAR_SPAN = ("2026-08-03", "2026-09-11")
+# Each pillar bar runs from today to the point where the commitment currently
+# ends, which is not the same date for all four. A bar drawn past what has been
+# committed would be inventing schedule.
+#   01, 02, 05  to the steering committee, first or second week of September
+#   03          to the build or buy verdict, due early September
+#   04          to the scoping session. Nothing past it is committed.
+PILLAR_DATES = {
+    "01 Logistics cost estimation":          ("2026-08-03", "2026-09-11"),
+    "02 The data platform underneath":       ("2026-08-03", "2026-09-11"),
+    "03 Coordination of complex projects":   ("2026-08-03", "2026-09-04"),
+    "04 Supplier conditions and catalogues": ("2026-08-03", "2026-08-07"),
+    "05 Programme gates":                    ("2026-08-03", "2026-09-11"),
+}
 
 
 def api(method: str, path: str, **params):
@@ -139,12 +148,16 @@ def main() -> None:
                      {"idValue": by_value[want]})
             set_owner += 1
 
+        span = PILLAR_DATES.get(c["name"])
+        if span:
+            if (c.get("start") or "")[:10] != span[0] or (c.get("due") or "")[:10] != span[1]:
+                api("PUT", f"/cards/{c['id']}", start=span[0], due=span[1])
+                set_start += 1
+            continue
+
         if c.get("start"):
             continue
-        if c["name"][:2] in {"01", "02", "03", "04", "05"} and c["name"][2] == " ":
-            api("PUT", f"/cards/{c['id']}", start=PILLAR_SPAN[0], due=PILLAR_SPAN[1])
-            set_start += 1
-        elif c.get("due"):
+        if c.get("due"):
             start = START_FOR_DUE.get(c["due"][:10])
             if start:
                 api("PUT", f"/cards/{c['id']}", start=start)
