@@ -363,6 +363,18 @@ export const MODULES: ModuleSpec[] = [
     exports: { acceptanceRecord: "(milestone: string, criteria: { name: string; met: boolean }[]) => AcceptanceRef" },
   },
   {
+    id: "ops/run",
+    layer: "ops",
+    path: "ops/run/metering.ts",
+    exports: {
+      meterInference: "(subsidiary: string, usage: TokenUsage, store: MeterStore) => UsageLedger",
+      newMeterStore: "() => MeterStore",
+      enforceMonthlyCap: "(ledger: UsageLedger, rates: Rates, capAmount: number) => number",
+      usageReport: "(subsidiary: string, quarter: string, store: MeterStore) => UsageReport",
+      subsidiaryProfile: "(p: SubsidiaryProfile) => SubsidiaryProfile & { seats: number }",
+    },
+  },
+  {
     id: "ops/onboarding",
     layer: "ops",
     path: "ops/onboarding/onePager.ts",

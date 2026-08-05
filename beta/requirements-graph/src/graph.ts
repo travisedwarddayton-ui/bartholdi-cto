@@ -33,6 +33,7 @@ import {
 import { LAYER_RULES, MODULE_BY_ID, MODULES } from "./modules.js";
 import { GATES } from "./gates.js";
 import { IMPL } from "./impl/index.js";
+import { ADM_TITLES, computeCoverage, type AdmPhase } from "./adm.js";
 
 export interface TraceRow {
   order: number;
@@ -285,7 +286,34 @@ export function buildGraph() {
     return { findings };
   });
 
-  g.addEdge(nodeId("V1") as never, "mapScan" as never);
+  // ADM coverage: the architecture document and the database are the same thing
+  // seen twice, so the match between them is computed and gated at 100 percent.
+  g.addNode("admScan", async () => {
+    const c = computeCoverage();
+    const findings: Finding[] = [];
+    for (const id of c.unassigned) {
+      findings.push({
+        severity: "fail", id,
+        message: "belongs to no ADM phase, so no part of the architecture addresses it",
+      });
+    }
+    for (const p of c.emptyPhases) {
+      findings.push({
+        severity: "fail", id: `ADM:${p}`,
+        message: `${ADM_TITLES[p as AdmPhase]} carries no node, so that section is written from imagination`,
+      });
+    }
+    for (const slide of c.uncitedSlides) {
+      findings.push({
+        severity: "fail", id: `P${slide}`,
+        message: "is a requirement bearing slide of the proposal that no node claims",
+      });
+    }
+    return { findings };
+  });
+
+  g.addEdge(nodeId("V1") as never, "admScan" as never);
+  g.addEdge("admScan" as never, "mapScan" as never);
 
   g.addNode("gate", async (state: RunStateType) => {
     const fails = state.findings.filter((f) => f.severity === "fail");
@@ -298,10 +326,16 @@ export function buildGraph() {
     const total = leafRows.reduce((n, r) => n + r.assertions, 0);
     const passedA = leafRows.reduce((n, r) => n + r.passed, 0);
     const apct = total ? ((passedA / total) * 100).toFixed(1) : "0.0";
+    const cov = computeCoverage();
+    const covOk =
+      cov.nodeCoveragePct === 100 && cov.phaseCoveragePct === 100 && cov.sourceCoveragePct === 100;
+    const covTxt =
+      `ADM node ${cov.nodeCoveragePct.toFixed(1)}, phase ${cov.phaseCoveragePct.toFixed(1)}, ` +
+      `source ${cov.sourceCoveragePct.toFixed(1)} percent`;
     const verdict =
-      fails.length === 0 && missed.length === 0
-        ? `PASS, coherence ${pct} percent, assertions ${passedA} of ${total} at ${apct} percent`
-        : `FAIL, coherence ${pct} percent, assertions ${passedA} of ${total} at ${apct} percent: ${fails.length} failure(s), ${missed.length} node(s) never executed`;
+      fails.length === 0 && missed.length === 0 && covOk
+        ? `PASS, coherence ${pct} percent, assertions ${passedA} of ${total} at ${apct} percent, ${covTxt}`
+        : `FAIL, coherence ${pct} percent, assertions ${passedA} of ${total} at ${apct} percent, ${covTxt}: ${fails.length} failure(s), ${missed.length} node(s) never executed`;
     return { verdict };
   });
 

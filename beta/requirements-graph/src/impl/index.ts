@@ -783,6 +783,57 @@ export function acceptanceRecord(milestone: string, criteria: { name: string; me
   return { milestone, accepted: true, criteria: criteria.length };
 }
 
+// =============================================== the Run stream, P4 and P14
+// P14 commits to inference billed on actuals with a monthly cap, supervision
+// with quarterly usage reports, and a Run stream priced per subsidiary. Those
+// are runtime obligations, not commercial prose, so they are built and asserted.
+
+export interface UsageLedger { tokensIn: number; tokensOut: number; calls: number }
+export type MeterStore = Map<string, UsageLedger>;
+export const newMeterStore = (): MeterStore => new Map();
+
+export function meterInference(
+  subsidiary: string, usage: { tokensIn: number; tokensOut: number }, store: MeterStore,
+): UsageLedger {
+  if (usage.tokensIn < 0 || usage.tokensOut < 0) throw new Error("token counts may not be negative");
+  const cur = store.get(subsidiary) ?? { tokensIn: 0, tokensOut: 0, calls: 0 };
+  const next: UsageLedger = {
+    tokensIn: cur.tokensIn + usage.tokensIn,
+    tokensOut: cur.tokensOut + usage.tokensOut,
+    calls: cur.calls + 1,
+  };
+  store.set(subsidiary, next);
+  return next;
+}
+
+/** Rates are the published per million token figures; the cap is contractual. */
+export function enforceMonthlyCap(
+  ledger: UsageLedger, rates: { inPerM: number; outPerM: number }, capAmount: number,
+): number {
+  const spend = (ledger.tokensIn / 1e6) * rates.inPerM + (ledger.tokensOut / 1e6) * rates.outPerM;
+  if (spend > capAmount) {
+    throw new Error(`monthly inference spend ${spend.toFixed(2)} exceeds the agreed cap ${capAmount}`);
+  }
+  return spend;
+}
+
+export function usageReport(
+  subsidiary: string, quarter: string, store: MeterStore,
+): { subsidiary: string; quarter: string; calls: number; tokensIn: number; tokensOut: number } {
+  const l = store.get(subsidiary);
+  if (!l) throw new Error(`no metered usage for ${subsidiary}; a report with no ledger is not a report`);
+  return { subsidiary, quarter, calls: l.calls, tokensIn: l.tokensIn, tokensOut: l.tokensOut };
+}
+
+/** P4 and P14: Build and Run are separable, and Run is priced per subsidiary. */
+export interface SubsidiaryProfile {
+  name: string; reps: number; region: string; runsCockpitOnly: boolean;
+}
+export function subsidiaryProfile(p: SubsidiaryProfile): SubsidiaryProfile & { seats: number } {
+  if (p.reps <= 0) throw new Error("a subsidiary profile needs a sales force size to be priced");
+  return { ...p, seats: p.runsCockpitOnly ? 1 : p.reps };
+}
+
 // ================================================================= registry
 // The graph resolves module.fn through this map, so correspondence is a real
 // property of the code rather than a claim in a table.
@@ -809,6 +860,7 @@ export const IMPL: Record<string, Record<string, unknown>> = {
                    netSellingTime, adminHoursSaved, notesWithoutRetyping, followUpDelay },
   "ops/reversibility": { exportAll },
   "ops/delivery": { acceptanceRecord },
+  "ops/run": { meterInference, newMeterStore, enforceMonthlyCap, usageReport, subsidiaryProfile },
   "adapters/registry": { openAdapters },
   "adapters/book": { loadBook, groundAccountFields },
   "adapters/proclient": { assertReadOnly, fetchOrders, writeNote },

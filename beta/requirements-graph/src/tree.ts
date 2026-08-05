@@ -383,7 +383,7 @@ export const NODES: TreeNode[] = [
   R("R25", "The indicator basket, baselined before the pilot and tracked weekly", "cross", "P.cross",
     ["P12"], ["R24"]),
   F("R25.1", "Qualified appointments per representative per day", "cross", "R25",
-    "ops/metrics", "qualifiedAppointments", "T7-load", ["P12"]),
+    "ops/metrics", "qualifiedAppointments", "T7-load", ["P4", "P12"]),
   F("R25.2", "Net selling time, hours actually in front of the customer", "cross", "R25",
     "ops/metrics", "netSellingTime", "T7-load", ["P12"]),
   F("R25.3", "Administrative hours saved per representative per week", "cross", "R25",
@@ -400,8 +400,28 @@ export const NODES: TreeNode[] = [
 
   // ============================================== reversibility and delivery
 
+  R("R29", "Inference metered on actuals and held under the agreed monthly cap", "cross", "P.cross",
+    ["P14"], ["R25"]),
+  F("R29.1", "Meter every inference call against the subsidiary ledger", "cross", "R29",
+    "ops/run", "meterInference", "T7-load", ["P14"]),
+  F("R29.2", "An injectable meter store, so concurrent metering cannot race", "cross", "R29",
+    "ops/run", "newMeterStore", "T7-load", [],
+    "The same reason the baseline store is injected: sibling nodes run concurrently and a shared ledger would make a cap breach depend on scheduling."),
+  F("R29.3", "Refuse to bill past the cap the proposal agreed", "cross", "R29",
+    "ops/run", "enforceMonthlyCap", "T7-load", ["P14"]),
+
+  R("R30", "Supervision, alerting and the quarterly usage report", "cross", "P.cross",
+    ["P14"], ["R29"]),
+  F("R30.1", "Produce the quarterly usage report from the ledger, never from an estimate", "cross", "R30",
+    "ops/run", "usageReport", "T7-load", ["P14"]),
+
+  R("R31", "Run operable and priced per subsidiary, so the group scales without a rebuild", "cross", "P.cross",
+    ["P4", "P14", "P15"], ["R30"]),
+  F("R31.1", "Size a subsidiary profile, including the cockpit only case for agent based markets", "cross", "R31",
+    "ops/run", "subsidiaryProfile", "T7-load", ["P14"]),
+
   R("R26", "Reversibility: data returned in open formats at contract end", "cross", "P.cross",
-    ["P9", "P15"], ["R25"]),
+    ["P9", "P15"], ["R31"]),
   F("R26.1", "Export every store in an open format with no proprietary residue", "cross", "R26",
     "ops/reversibility", "exportAll", "T8-security", ["P15"]),
 

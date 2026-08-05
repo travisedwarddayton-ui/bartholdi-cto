@@ -9,6 +9,8 @@ import { buildGraph, toDot, type Finding, type TraceRow } from "./graph.js";
 import { NODES, childrenOf, isLeaf } from "./tree.js";
 import { GATES, assertionCount } from "./gates.js";
 import { MODULES } from "./modules.js";
+import { ADM_TITLES, NON_REQUIREMENT_SLIDES, computeCoverage, type AdmPhase } from "./adm.js";
+import { writeFileSync } from "node:fs";
 
 const pad = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s.padEnd(n));
 
@@ -87,6 +89,46 @@ async function main() {
   console.log(`  assertion success           ${totalA ? ((passA / totalA) * 100).toFixed(1) : "0.0"} percent`);
   const perNode = leafRows.map((r) => r.assertions);
   console.log(`  assertions per leaf         min ${Math.min(...perNode)}, max ${Math.max(...perNode)}`);
+
+  const cov = computeCoverage();
+  console.log("\nADM COVERAGE");
+  console.log("=".repeat(132));
+  console.log(pad("PHASE", 8) + pad("TITLE", 44) + pad("NODES", 8) + "SHARE OF THE TREE");
+  console.log("-".repeat(132));
+  for (const p of Object.keys(ADM_TITLES) as AdmPhase[]) {
+    const n = cov.byPhase[p].length;
+    console.log(
+      pad(p, 8) + pad(ADM_TITLES[p], 44) + pad(String(n), 8) +
+      `${((n / NODES.length) * 100).toFixed(1)} percent`,
+    );
+  }
+  console.log(`\n  nodes assigned to a phase   ${NODES.length - cov.unassigned.length} of ${NODES.length}  (${cov.nodeCoveragePct.toFixed(1)} percent)`);
+  console.log(`  phases carrying a node      ${Object.keys(ADM_TITLES).length - cov.emptyPhases.length} of ${Object.keys(ADM_TITLES).length}  (${cov.phaseCoveragePct.toFixed(1)} percent)`);
+  console.log(`  proposal slides claimed     ${cov.citedSlides.length} cited: ${cov.citedSlides.map((s) => "P" + s).join(", ")}`);
+  console.log(`  requirement bearing slides  ${cov.sourceCoveragePct.toFixed(1)} percent claimed` +
+    (cov.uncitedSlides.length ? `, missing ${cov.uncitedSlides.map((s) => "P" + s).join(", ")}` : ""));
+  console.log(`  slides excluded on purpose  ${Object.entries(NON_REQUIREMENT_SLIDES).map(([k, v]) => `P${k} ${v}`).join("; ")}`);
+
+  writeFileSync("coverage.json", JSON.stringify({
+    generatedFrom: "beta/requirements-graph",
+    nodes: NODES.length,
+    leaves: leaves.length,
+    assertions: totalA,
+    byPhase: Object.fromEntries(
+      (Object.keys(ADM_TITLES) as AdmPhase[]).map((p) => [p, {
+        title: ADM_TITLES[p],
+        count: cov.byPhase[p].length,
+        share: Number(((cov.byPhase[p].length / NODES.length) * 100).toFixed(1)),
+        nodes: cov.byPhase[p],
+      }]),
+    ),
+    citedSlides: cov.citedSlides,
+    uncitedSlides: cov.uncitedSlides,
+    nodeCoveragePct: cov.nodeCoveragePct,
+    phaseCoveragePct: cov.phaseCoveragePct,
+    sourceCoveragePct: cov.sourceCoveragePct,
+    verdict: result.verdict,
+  }, null, 2) + "\n");
 
   console.log(`\nVERDICT  ${result.verdict}\n`);
   if (String(result.verdict).startsWith("FAIL")) process.exitCode = 1;

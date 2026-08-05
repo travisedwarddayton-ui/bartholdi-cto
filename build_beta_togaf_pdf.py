@@ -15,8 +15,10 @@ Primary sources, in order of authority, matching the evidence keys the tree uses
     E1..E4  Rafael Zamora Riesco, email of 5 August 2026 16:13 CEST.
     S n.n   Complete project specification v2.0 of 3 August 2026, Yves Cabanac.
     T:line  Call transcript of 5 August 2026 13:16 to 13:29 CEST.
-    G       beta/requirements-graph, run of 5 August 2026: 124 nodes, 75 leaves,
-            129 assertions, coherence and assertion success both at 100 percent.
+    G       beta/requirements-graph, run of 5 August 2026. Every count, coverage
+            figure and node list below is generated from coverage.json, which that
+            run writes; this build refuses to proceed if the gate is red or if
+            node, phase or source coverage is below one hundred percent.
 
 Copy rule: no em dashes, no en dashes, no pipes and no hyphens in my own prose.
 The checker at the bottom strips code and mono spans and fails the build on a
@@ -25,6 +27,7 @@ stray character.
 from __future__ import annotations
 
 import html as htmllib
+import json
 import math
 import pathlib
 import re
@@ -34,6 +37,28 @@ import sys
 HERE = pathlib.Path(__file__).parent
 HTML = HERE / "beta_togaf.html"
 PDF = HERE / "Beta_TOGAF_ADM_05Aug2026.pdf"
+COVERAGE = HERE / "beta" / "requirements-graph" / "coverage.json"
+
+# The document is a projection of the database, so it refuses to build from a red
+# one. Run `npm run gate` in beta/requirements-graph first; that writes the file.
+if not COVERAGE.exists():
+    sys.exit("coverage.json is missing. Run the requirement gate before building this document.")
+COV = json.loads(COVERAGE.read_text())
+for key in ("nodeCoveragePct", "phaseCoveragePct", "sourceCoveragePct"):
+    if COV[key] != 100:
+        sys.exit(f"{key} is {COV[key]} percent. The document may not claim coverage the gate denies.")
+if COV["verdict"].startswith("FAIL"):
+    sys.exit("the requirement gate is red; refusing to build an architecture document over it.")
+
+
+def cov(phase: str, show_nodes: bool = False) -> str:
+    """Coverage row for a phase, generated from the gate run rather than typed."""
+    c = COV["byPhase"][phase]
+    body = f'<b>{c["count"]} of {COV["nodes"]} nodes</b>, {c["share"]} percent of the tree'
+    if show_nodes:
+        ids = ", ".join(c["nodes"])
+        body += f'. <span class="mono">{ids}</span>'
+    return body
 
 CSS = """
 :root{
@@ -175,7 +200,7 @@ def wheel() -> str:
         f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" font-family="Georgia,serif" '
         f'font-size="12" fill="#ffffff">Management</text>'
         f'<text x="{cx}" y="{cy + 19}" text-anchor="middle" font-family="Helvetica,Arial" '
-        f'font-size="6.4" fill="#c9b79c">124 nodes, 129 assertions</text>'
+        f'font-size="6.4" fill="#c9b79c">{COV["nodes"]} nodes, {COV["assertions"]} assertions</text>'
     )
     parts.append("</svg>")
     return "".join(parts)
@@ -207,8 +232,8 @@ INTRO = """
 wants field productivity, a group IT function that gates data access, a subsidiary rollout waiting
 behind the pilot, and a proposal already with the client. Those four pull in different directions,
 and the ADM is what keeps one architecture answering all of them. <b>Requirements Management sits at
-the centre, and for once it is not a document.</b> It is an executable requirement tree of 124 nodes
-and 129 assertions that fails closed, so every phase below cites nodes rather than intentions.</p>
+the centre, and for once it is not a document.</b> It is an executable requirement tree of """ + str(COV["nodes"]) + """ nodes
+and """ + str(COV["assertions"]) + """ assertions that fails closed, so every phase below cites nodes rather than intentions.</p>
 """
 
 WHEEL = f"""
@@ -240,6 +265,7 @@ PRELIM = """
     ("Input", "Proposal PROP BETA 2026 001; the Letztec group structure, P2; the partner model, P3."),
     ("Output", "Architecture function, principles, governance gates, the repository."),
     ("Node", "The eight rules below are asserted by the gate rather than published as a poster."),
+    ("Coverage", cov("PRELIM", True)),
 ]) + """
 <h3>Architecture function and authority</h3>
 <p>Bartholdi Labs holds the architecture function within the Letztec group, Luxembourg holding, P2.
@@ -286,6 +312,7 @@ opinions.</p>
     ("Input", "Proposal PROP BETA 2026 001; S2 client and market; S3 the productivity thesis; the call of 5 August."),
     ("Output", "Statement of Architecture Work, goals traced to objectives, stakeholder map, capability and readiness assessments, risk register, scope, the vision itself."),
     ("Node", "Root V1 and the five phase nodes. Objectives bind to R25, the indicator basket."),
+    ("Coverage", cov("A", True)),
 ]) + """
 <h3>The eleven steps, and what each produced here</h3>
 <table>
@@ -547,6 +574,7 @@ PHASE_B = """
     ("Input", "P6 the four spaces, S3.4 the cadence model, S4.2 actors, P12 indicators."),
     ("Output", "Capabilities, the value stream, business rules, the measurement basket."),
     ("Node", "R1, R2, R3, R13, R14, R25 and the phase parents."),
+    ("Coverage", cov("B")),
 ]) + """
 <h3>Business capabilities</h3>
 <div class="grid3">
@@ -594,6 +622,7 @@ PHASE_C = """
     ("Input", "P8 the estate, S12.3 systems of record, S13.2 canonical objects, P9 data protection."),
     ("Output", "Data architecture, application architecture, the integration contract."),
     ("Node", "X2, X5, R4 family, R6, R13, R15, R17, R19, R24."),
+    ("Coverage", "data " + cov("C_DATA") + "; application " + cov("C_APP")),
 ]) + """
 <h3>Data architecture: systems of record</h3>
 <table>
@@ -649,6 +678,7 @@ PHASE_D = """
     ("Input", "P8 Azure and the Microsoft stack, P9 sovereignty and assurance, E3 the estate."),
     ("Output", "The platform, the sovereignty position, the swap points, the open decisions."),
     ("Node", "X1, R16, R17, R19, R20, R21, R23."),
+    ("Coverage", cov("D")),
 ]) + """
 <h3>Platform</h3>
 <table>
@@ -690,7 +720,8 @@ PHASE_E = """
 """ + io([
     ("Input", "The gap between the working preversion, P5, and the target architecture."),
     ("Output", "Work packages, transition architectures, the build and run split."),
-    ("Node", "The 49 parent nodes, grouped."),
+    ("Node", "Every leaf, partitioned into work packages."),
+    ("Coverage", cov("E")),
 ]) + """
 <h3>Transition architectures</h3>
 <table>
@@ -735,7 +766,8 @@ PHASE_F = """
 """ + io([
     ("Input", "P11 the approach, P13 and P14 the investment, P16 the next steps."),
     ("Output", "The sequenced plan, the cost model, the fixed dates."),
-    ("Node", "R28 acceptance, R25 baseline."),
+    ("Node", "R28 acceptance, R25 baseline, R29 metering."),
+    ("Coverage", cov("F", True)),
 ]) + """
 <table>
   <tr><th style="width:30mm">When</th><th>What</th></tr>
@@ -780,10 +812,11 @@ PHASE_G = """
     ("Input", "The architecture contracts from the Preliminary phase and Phase D."),
     ("Output", "Compliance mechanism, acceptance criteria, the audit surface."),
     ("Node", "The whole tree. This is where it earns its place."),
+    ("Coverage", cov("G")),
 ]) + """
 <h3>The compliance mechanism is a command</h3>
-<p class="mono">npm run gate &nbsp;&nbsp; typecheck, then 124 nodes, 75 leaves, 129 assertions,
-non zero exit on any failure</p>
+<p class="mono">npm run gate &nbsp;&nbsp; typecheck, then """ + str(COV["nodes"]) + """ nodes, """ + str(COV["leaves"]) + """ leaves, """ + str(COV["assertions"]) + """ assertions,
+ADM coverage at three thresholds, non zero exit on any failure</p>
 <p>Architecture compliance is normally a review meeting that happens after the code is written. Here
 it is a gate in the pipeline. A leaf with no assertion fails, so a requirement cannot enter the build
 without someone stating how you would know it works. A parent rolls up the conjunction of its
@@ -823,6 +856,7 @@ PHASE_H = """
     ("Input", "P14 the group model and the options, P15 reversibility and ownership."),
     ("Output", "The change process, the rollout path, the classification rules."),
     ("Node", "The evidence hierarchy itself, which is what absorbs a change."),
+    ("Coverage", cov("H", True)),
 ]) + """
 <h3>The change process, demonstrated once already</h3>
 <p>This architecture has already survived its first change of authority, and the mechanism is worth
@@ -870,13 +904,13 @@ REQM = """
 <p class="lead">In a textbook pass this is where a requirements repository is described. Here it is a
 program you can run, and every phase above cites it.</p>
 <div class="grid3">
-  <div class="box on"><span class="tag">Structure</span><div class="t">124 nodes, four levels</div>
+  <div class="box on"><span class="tag">Structure</span><div class="t">""" + str(COV["nodes"]) + """ nodes, four levels</div>
     <p>Root, phase, requirement, function. A node with sub functions is a parent; depth continues until
     a node names exactly one implementable function.</p></div>
-  <div class="box on"><span class="tag">Traceability</span><div class="t">75 leaves, 74 exports</div>
+  <div class="box on"><span class="tag">Traceability</span><div class="t">""" + str(COV["leaves"]) + """ leaves, every export claimed</div>
     <p>Every leaf resolves through the registry to a callable function, and every export is claimed by
     at least one leaf. Coherence one hundred percent.</p></div>
-  <div class="box on"><span class="tag">Verification</span><div class="t">129 assertions</div>
+  <div class="box on"><span class="tag">Verification</span><div class="t">""" + str(COV["assertions"]) + """ assertions</div>
     <p>Each calls the function its node names and cites the clause it checks. One hundred percent
     passing, and a leaf with no assertion fails.</p></div>
 </div>
@@ -886,6 +920,25 @@ the directed graph and answers what must work before what. The LangGraph uses bo
 only once every child has reported and a dependency releases the children of whatever depends on it.
 The traversal order is the representative's day, which is why Phase B could describe the value stream
 by reading the graph rather than drawing one.</p>
+<h3>ADM coverage, computed rather than claimed</h3>
+<p>The document and the database are the same thing seen twice, so the match between them is a gate
+rather than a statement. Three thresholds, all at one hundred percent, and this document refuses to
+build if any of them is short.</p>
+""" + "".join([
+  '<table><tr><th style="width:18mm">Phase</th><th>Title</th><th class="r" style="width:16mm">Nodes</th>'
+  '<th class="r" style="width:24mm">Share of tree</th></tr>'
+] + [
+  f'<tr><td class="n">{k}</td><td>{v["title"]}</td><td class="r">{v["count"]}</td>'
+  f'<td class="r">{v["share"]} percent</td></tr>'
+  for k, v in COV["byPhase"].items()
+] + ["</table>"]) + """
+<div class="gate"><div class="t">What the three thresholds mean</div>
+  <b>Node coverage</b>, every node belongs to at least one phase: a requirement no phase discusses is
+  one the architecture did not address. <b>Phase coverage</b>, every phase carries at least one node: a
+  phase with no node is a section written from imagination. <b>Source coverage</b>, every requirement
+  bearing slide of the proposal is claimed by at least one node: this is what grounding in the totality
+  of the provided documents means operationally, and it is the check that found two slides nobody had
+  read closely enough.</div>
 <h3>The evidence hierarchy, enforced by the type system</h3>
 <p><span class="mono">P &gt; E &gt; S &gt; T</span>. A requirement marked as stated must carry a source
 key. A requirement marked as derived must carry a written derivation, and the union type makes a
@@ -901,7 +954,9 @@ FOOT = """
   Riesco of 5 August 2026 16:13 CEST, the complete project specification version 2.0 of 3 August 2026,
   and the call transcript of 5 August 2026. Node identifiers, counts and the coherence and assertion
   figures are taken from the run of <span class="mono">beta/requirements-graph</span> on 5 August 2026, which is reproducible
-  with one command. The inference cost model uses published per million token rates and the volume
+  with one command. Every node count, coverage percentage and phase node list in this document is
+  generated from that run rather than typed, and this document refuses to build if node, phase or
+  source coverage is below one hundred percent or the gate is red. The inference cost model uses published per million token rates and the volume
   assumptions stated at the point of use. No price, latency figure or residency claim is asserted where
   the basis is not shown, and the two numeric conflicts between the proposal and the specification are
   printed in Phase A rather than resolved silently.<br><br>

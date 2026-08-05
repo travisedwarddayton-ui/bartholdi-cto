@@ -770,6 +770,66 @@ export const GATES: Record<string, Assertion[]> = {
       throws(() => I.adminHoursSaved(3, 1, b), "store b saw store a's baseline");
     }},
   ],
+  "R29.1": [
+    { name: "usage accumulates against the subsidiary ledger", clause: "P14", run: () => {
+      const store = I.newMeterStore();
+      I.meterInference("FR", { tokensIn: 100, tokensOut: 10 }, store);
+      const l = I.meterInference("FR", { tokensIn: 100, tokensOut: 10 }, store);
+      eq([l.tokensIn, l.tokensOut, l.calls], [200, 20, 2], "ledger");
+    }},
+    { name: "a negative token count is refused rather than credited", clause: "P14", run: () => {
+      throws(() => I.meterInference("FR", { tokensIn: -1, tokensOut: 0 }, I.newMeterStore()),
+        "a negative usage was metered");
+    }},
+    { name: "subsidiaries are metered separately, which is what per subsidiary pricing needs", clause: "P14", run: () => {
+      const store = I.newMeterStore();
+      I.meterInference("FR", { tokensIn: 100, tokensOut: 0 }, store);
+      I.meterInference("ES", { tokensIn: 5, tokensOut: 0 }, store);
+      eq(I.usageReport("ES", "2026Q3", store).tokensIn, 5, "cross subsidiary leak");
+    }},
+  ],
+  "R29.2": [
+    { name: "a fresh meter store starts empty", clause: "derived, rule 1", run: () => {
+      throws(() => I.usageReport("FR", "2026Q3", I.newMeterStore()), "a fresh store already held usage");
+    }},
+  ],
+  "R29.3": [
+    { name: "spend under the cap is returned", clause: "P14", run: () => {
+      const spend = I.enforceMonthlyCap(
+        { tokensIn: 1_000_000, tokensOut: 100_000, calls: 1 }, { inPerM: 5, outPerM: 25 }, 100);
+      eq(spend, 7.5, "spend arithmetic");
+    }},
+    { name: "spend over the cap throws rather than billing quietly", clause: "P14", run: () => {
+      throws(() => I.enforceMonthlyCap(
+        { tokensIn: 100_000_000, tokensOut: 0, calls: 1 }, { inPerM: 5, outPerM: 25 }, 100),
+        "the agreed monthly cap was exceeded without objection");
+    }},
+  ],
+  "R30.1": [
+    { name: "the quarterly report is built from the ledger", clause: "P14", run: () => {
+      const store = I.newMeterStore();
+      I.meterInference("FR", { tokensIn: 10, tokensOut: 2 }, store);
+      const r = I.usageReport("FR", "2026Q3", store);
+      eq([r.calls, r.tokensIn, r.tokensOut], [1, 10, 2], "report");
+    }},
+    { name: "a report with no ledger behind it is refused", clause: "P14", run: () => {
+      throws(() => I.usageReport("IT", "2026Q3", I.newMeterStore()), "a report was invented");
+    }},
+  ],
+  "R31.1": [
+    { name: "a subsidiary is sized by its sales force", clause: "P14", run: () => {
+      eq(I.subsidiaryProfile({ name: "Iberia", reps: 8, region: "ES", runsCockpitOnly: false }).seats, 8,
+        "seat count");
+    }},
+    { name: "an agent based market takes the cockpit alone, which is one seat", clause: "P14, P15", run: () => {
+      eq(I.subsidiaryProfile({ name: "Italia", reps: 20, region: "IT", runsCockpitOnly: true }).seats, 1,
+        "cockpit only sizing");
+    }},
+    { name: "a subsidiary with no sales force size cannot be priced", clause: "P14", run: () => {
+      throws(() => I.subsidiaryProfile({ name: "X", reps: 0, region: "X", runsCockpitOnly: false }),
+        "an unsized subsidiary was priced");
+    }},
+  ],
   "R26.1": [
     { name: "every store is exported in an open format", clause: "P15", run: () => {
       const out = I.exportAll({ notes: [{ a: 1 }], plans: [] });
