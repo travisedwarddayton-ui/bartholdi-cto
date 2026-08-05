@@ -277,47 +277,268 @@ the gatekeeper for anything touching data is the Beta group IT director.</p>
 
 PHASE_A = """
 <h2><span class="ph">Phase A</span> Architecture Vision</h2>
+<p class="lead">Vision is the phase most often written as a paragraph of ambition and then never
+referred to again. It is worked here as its own eleven steps, because everything downstream inherits
+whatever this phase gets wrong: an unclear scope becomes an unpriceable quote, an unassessed readiness
+gap becomes a stalled pilot, and an unmeasured objective becomes a day ninety conversation about
+opinions.</p>
 """ + io([
-    ("Input", "P4 context, P5 scope, P12 measurement, S2 client and market, S3 productivity thesis."),
-    ("Output", "Scope, stakeholders, value, constraints, the go or no go at end of framing."),
-    ("Node", "V1 root; the phase nodes P.boot, P.morning, P.visit, P.followup, P.cross."),
+    ("Input", "Proposal PROP BETA 2026 001; S2 client and market; S3 the productivity thesis; the call of 5 August."),
+    ("Output", "Statement of Architecture Work, goals traced to objectives, stakeholder map, capability and readiness assessments, risk register, scope, the vision itself."),
+    ("Node", "Root V1 and the five phase nodes. Objectives bind to R25, the indicator basket."),
 ]) + """
-<h3>The problem in the sponsor's terms</h3>
-<p>Beta France serves around two hundred fifty distributors and tens of thousands of end customers
-across a catalogue of about sixteen thousand references in fifty seven families, P4 and P6. Six to
-seven representatives hold territories of roughly fifteen departments each, S2.1. Selling time is
-consumed by route preparation, CRM entry and calls missed during visits. Every hour returned to
-selling produces a disproportionate return at that headcount, and every prospection day converted
-opens the workshop architecture segment where Beta actually differentiates.</p>
-<h3>Stakeholders and what each one needs to see</h3>
+<h3>The eleven steps, and what each produced here</h3>
 <table>
-  <tr><th style="width:44mm">Stakeholder</th><th>Concern, and the phase that answers it</th></tr>
-  <tr><td><b>Mathias Haudebert</b>, Country Manager, sponsor</td><td>Field productivity he can defend
-      upward. Phase A value case, Phase F timeline, Phase G measurement.</td></tr>
-  <tr><td><b>Roberto Ciceri</b>, PDG Gruppo Beta</td><td>Whether France is a transferable reference.
-      Phase H, and the cockpit first path for agent based subsidiaries.</td></tr>
-  <tr><td><b>Beta group IT director</b></td><td>Sovereignty, identity, data access modality. Phase D
-      and the Preliminary gates. Holds the key to everything.</td></tr>
-  <tr><td><b>The Beta DPO</b></td><td>Lawful basis, register, impact assessment. Phase C data, and
-      node R24 which refuses a purpose absent from the register.</td></tr>
-  <tr><td><b>Sebastien Guine and Frederic Carlini</b>, pilot representatives</td><td>Whether it saves
-      them time on the road. Phase B value stream, and the voice loop hardened first.</td></tr>
-  <tr><td><b>Nadine and customer service</b></td><td>Memo quality and no order taken by machine.
-      Phase B services, node R7.2 routes order intents rather than actioning them.</td></tr>
-  <tr><td><b>David Delamer</b>, commercial director</td><td>Prospect list quality. Phase C data,
-      node R3.5 sourced from COFAQ and the business registry.</td></tr>
+  <tr><th style="width:7mm">#</th><th>Step</th><th style="width:52mm">What it produced</th>
+      <th style="width:17mm">State</th></tr>
+  <tr><td class="n">1</td><td>Establish the architecture project</td><td>Framing engagement, 8,000 euros
+      at signature, deducted from Build</td><td>Awaiting signature</td></tr>
+  <tr><td class="n">2</td><td>Identify stakeholders, concerns, requirements</td><td>Stakeholder map A.3
+      with the viewpoint each one needs</td><td>Done</td></tr>
+  <tr><td class="n">3</td><td>Confirm business goals, drivers, constraints</td><td>A.2, five goals traced
+      to five drivers and five measurable objectives</td><td>Done</td></tr>
+  <tr><td class="n">4</td><td>Evaluate business capabilities</td><td>A.4, nine capabilities with baseline
+      and target maturity</td><td>Done</td></tr>
+  <tr><td class="n">5</td><td>Assess transformation readiness</td><td>A.5, twelve factors rated with
+      actions</td><td>Done, two factors low</td></tr>
+  <tr><td class="n">6</td><td>Define scope</td><td>A.6, breadth, depth, period, domains, and what is
+      explicitly out</td><td>Done</td></tr>
+  <tr><td class="n">7</td><td>Confirm architecture principles</td><td>The eight rules in the Preliminary
+      phase, each with its enforcement</td><td>Done</td></tr>
+  <tr><td class="n">8</td><td>Develop the Architecture Vision</td><td>A.8, one testable paragraph and the
+      solution concept</td><td>Done</td></tr>
+  <tr><td class="n">9</td><td>Define value propositions and indicators</td><td>A.7 per stakeholder;
+      indicators are the P12 basket, node R25</td><td>Done</td></tr>
+  <tr><td class="n">10</td><td>Identify transformation risks</td><td>A.9, eight risks with initial and
+      residual rating</td><td>Done</td></tr>
+  <tr><td class="n">11</td><td>Statement of Architecture Work, secure approval</td><td>A.1 below;
+      approval is the go or no go at the end of framing</td><td>Drafted, unsigned</td></tr>
 </table>
-<div class="seam"><div class="t">A vision level conflict that has to be settled in framing</div>
-  P4 states representatives currently achieve two to five qualified visits a day. S3.6 sets the K2
-  baseline at one to two and the target at four. P12 then promises that reaching four to five needs
-  the full system. If the baseline is already two to five, the target is barely above it and the value
-  case reads thin on its own slide. The measured baseline of the first fifteen pilot days settles it,
-  and until then the proposal should carry one number rather than two.</div>
-<div class="seam"><div class="t">A second one, smaller and easier</div>
-  P4 and P6 give sixteen thousand references across fifty seven families; S2.1 gives approximately
-  eighteen thousand across thirty. The proposal is the authority so the tree pins fifty seven and
-  sixteen thousand in code, and the gate goes red if the specification figures drift back in. The
-  specification should be corrected rather than left to disagree quietly.</div>
+
+<h3>A.1 Statement of Architecture Work</h3>
+<table>
+  <tr><th style="width:30mm">Element</th><th>Content</th></tr>
+  <tr><td><b>Request</b></td><td>Return selling capacity to the Beta France field force and convert it
+      into qualified prospection, with an architecture transferable to the other Gruppo Beta
+      subsidiaries.</td></tr>
+  <tr><td><b>Scope</b></td><td>Beta France commercial operations. Business, data, application and
+      technology domains. Two pilot sectors first, then the full French field force at ten users.</td></tr>
+  <tr><td><b>Constraints</b></td><td>No production data access before the security framework is
+      jointly validated. European jurisdiction and residency for Beta data. Outlook remains the
+      calendar of record. Nothing sends without a one tap human approval.</td></tr>
+  <tr><td><b>Roles</b></td><td>Sponsor Mathias Haudebert. Engagement owner Yves Cabanac. Architecture
+      owner Travis Dayton. Product owner Thomas. Requirements interviews Rafael Zamora Riesco. Gate
+      holder, the Beta group IT director.</td></tr>
+  <tr><td><b>Work products</b></td><td>This document, the engineering design, the executable
+      requirement tree, the security assurance brief, the firm quote.</td></tr>
+  <tr><td><b>Schedule</b></td><td>Framing two to three weeks, IT meeting in the window of 27 and 28
+      August, requirements interviews the first week of September, Sprint 1 at end of framing.</td></tr>
+  <tr><td><b>Acceptance</b></td><td>Approval is the informed go or no go at the end of framing, against
+      a firm quote and a validated security framework, not a signature on a vision.</td></tr>
+</table>
+
+<h3>A.2 Goals, drivers and measurable objectives</h3>
+<p>A goal that cannot be measured is a slogan. Each row below ends in an indicator that node R25
+computes and that refuses to report before a baseline exists.</p>
+<table>
+  <tr><th style="width:38mm">Business goal</th><th style="width:44mm">Driver behind it</th>
+      <th>Measurable objective</th><th style="width:13mm">Source</th></tr>
+  <tr><td><b>G1</b> More customer facing time per representative</td><td><b>D2</b> Transfer price
+      pressure cut headcount, so the remaining force absorbs more administration</td>
+      <td>Net selling time up, administrative hours per week down</td><td>P4, S2.4</td></tr>
+  <tr><td><b>G2</b> Free capacity converted into prospection</td><td><b>D3</b> The reseller base is
+      passive, so growth must come from Beta initiated activity</td>
+      <td>Qualified appointments per representative per day up against baseline</td><td>P12, S2.4</td></tr>
+  <tr><td><b>G3</b> No retyping between the field and the CRM</td><td><b>D2</b> Evening administration
+      is unpaid selling time</td><td>Share of notes landing in ProClient without retyping</td>
+      <td>P5, P12</td></tr>
+  <tr><td><b>G4</b> Faster customer follow up</td><td><b>D1</b> Asian competition arrives daily at a
+      fraction of the price; slow follow up loses the deal</td>
+      <td>Average days from visit to follow up, down</td><td>P12</td></tr>
+  <tr><td><b>G5</b> A reference transferable to the group</td><td><b>D5</b> A European sovereign stack
+      is a differentiator against a market leader owned in the United States</td>
+      <td>Group model priced per subsidiary; extension without a rebuild</td><td>P14, P15</td></tr>
+</table>
+<div class="seam"><div class="t">Constraint that outranks the goals</div>
+  Group IT will not open data before the security framework is validated, P10. Every objective above is
+  therefore gated on Phase D and the Preliminary gates, which is why the readiness assessment below
+  rates IT capacity as the binding factor rather than anything on the engineering side.</div>
+
+<h3>A.3 Stakeholder map, with the viewpoint each one needs</h3>
+<table>
+  <tr><th style="width:38mm">Stakeholder</th><th style="width:20mm">Influence, interest</th>
+      <th>Concern</th><th style="width:30mm">Viewpoint that answers it</th></tr>
+  <tr><td><b>Mathias Haudebert</b>, sponsor</td><td>High, high</td><td>Productivity he can defend
+      upward to the group</td><td>Value stream, indicator basket, day ninety pack</td></tr>
+  <tr><td><b>Beta group IT director</b></td><td>High, medium</td><td>Sovereignty, identity, access
+      modality. Holds the key.</td><td>Technology architecture, security brief</td></tr>
+  <tr><td><b>Roberto Ciceri</b>, PDG</td><td>High, low until day ninety</td><td>Is France a
+      transferable reference</td><td>Change management path, group pricing model</td></tr>
+  <tr><td><b>The Beta DPO</b></td><td>Medium, high</td><td>Lawful basis, register, impact
+      assessment</td><td>Data architecture, node R24</td></tr>
+  <tr><td><b>Guine and Carlini</b>, pilot representatives</td><td>Low formally, decisive in
+      practice</td><td>Does it save me time on the road</td><td>The working preversion itself, and the
+      voice loop hardened first</td></tr>
+  <tr><td><b>Nadine</b> and customer service</td><td>Low, medium</td><td>Memo quality, and no order
+      taken by a machine</td><td>Business services, node R7.2</td></tr>
+  <tr><td><b>David Delamer</b>, commercial director</td><td>Medium, medium</td><td>Prospect list
+      quality</td><td>Data architecture, node R3.5</td></tr>
+  <tr><td><b>Yves Cabanac</b>, engagement owner</td><td>High, high</td><td>A quote that survives
+      delivery</td><td>Work packages, transitions, the cost model</td></tr>
+</table>
+<p>The row worth reading twice is the fifth. The two pilot representatives have no formal authority and
+decide the outcome anyway, because the sponsor's adoption model is bottom up through respected seniors
+and internal word of mouth. That is why the voice loop is hardened before anything is built on it.</p>
+
+<h3>A.4 Business capability assessment</h3>
+<p>Maturity on a five point scale, where one is ad hoc and five is optimised. Target is what day ninety
+requires, not an aspiration.</p>
+<table>
+  <tr><th>Capability</th><th class="r">Base</th><th class="r">Target</th><th>The gap, in one line</th></tr>
+  <tr><td>Cadence management</td><td class="r">1</td><td class="r">4</td><td>Class rules exist on paper;
+      nothing computes debt or flags late accounts</td></tr>
+  <tr><td>Territory and route planning</td><td class="r">2</td><td class="r">4</td><td>Manual, per
+      representative, not reproducible</td></tr>
+  <tr><td>Prospection</td><td class="r">1</td><td class="r">3</td><td>Lists exist; no geocoding, no
+      deduplication against the book, no injection</td></tr>
+  <tr><td>Visit preparation</td><td class="r">1</td><td class="r">3</td><td>Improvised account research
+      before each visit</td></tr>
+  <tr><td>Visit capture</td><td class="r">2</td><td class="r">4</td><td>Written in the evening, retyped
+      into ProClient, often late</td></tr>
+  <tr><td>Selling moment support</td><td class="r">2</td><td class="r">3</td><td>Equivalence knowledge
+      is in people, not in a dataset</td></tr>
+  <tr><td>Follow up and service</td><td class="r">2</td><td class="r">4</td><td>Memos by phone and mail,
+      no structured trace</td></tr>
+  <tr><td>Assurance</td><td class="r">2</td><td class="r">4</td><td>No approval audit, no impact
+      assessment, no penetration test</td></tr>
+  <tr><td>Measurement</td><td class="r">1</td><td class="r">4</td><td>No baseline, no agreed definition
+      of a qualified appointment</td></tr>
+</table>
+<p>Measurement is rated one and targeted four deliberately. It is the capability with the largest gap
+and the least visible cost, and it is the one that decides whether day ninety is a factual conversation
+or a debate.</p>
+
+<h3>A.5 Business transformation readiness</h3>
+<table>
+  <tr><th style="width:44mm">Factor</th><th style="width:16mm">Readiness</th><th>Basis, and the action
+      it implies</th></tr>
+  <tr><td>Sponsorship and leadership</td><td><b>High</b></td><td>Country Manager is the sponsor and
+      initiated the July exchange. No action.</td></tr>
+  <tr><td>Need</td><td><b>High</b></td><td>Three converging pressures on the model, S2.4. No action.</td></tr>
+  <tr><td>Governance</td><td><b>High</b></td><td>Gates defined and acceptance criteria named. No
+      action.</td></tr>
+  <tr><td>Accountability</td><td><b>High</b></td><td>Named owner per role on both sides. No action.</td></tr>
+  <tr><td>Workable approach</td><td><b>High</b></td><td>Framing, one decisive sprint, ninety day pilot,
+      industrialisation. No action.</td></tr>
+  <tr><td>Vision clarity</td><td><b>Fair</b></td><td>Two baseline figures are in circulation, so the
+      value case is not yet unambiguous. Settle on one number before Friday.</td></tr>
+  <tr><td>Business case and funding</td><td><b>Fair</b></td><td>Framing fee fixed at 8,000 euros; the
+      Build package is still a placeholder. Firm quote at end of framing.</td></tr>
+  <tr><td>Desire and willingness</td><td><b>Fair</b></td><td>A preversion is in the field, which is
+      evidence of appetite, but adoption rests on two representatives. Win them first.</td></tr>
+  <tr><td>Enterprise capacity to execute</td><td><b>Fair</b></td><td>The sponsor and his team are
+      stretched, S17.3. Bartholdi carries the operational load of the pilot.</td></tr>
+  <tr><td>Ability to operate</td><td><b>Fair</b></td><td>Ten users is the whole French field force, not
+      the two representative pilot. Onboarding material per representative, node X6.</td></tr>
+  <tr><td><b>IT capacity to execute</b></td><td><b>Low</b></td><td>No access, no app registration, no
+      extract path agreed, and the meeting is not yet held. <b>This is the binding factor.</b> Hold the
+      27 or 28 August meeting with the six instruction items prepared.</td></tr>
+  <tr><td><b>Data readiness</b></td><td><b>Low</b></td><td>Contact data is fragmented across SAP,
+      ProClient and personal phones, S12.3, and ProClient write capability is unverified. Audit in
+      phase one; the connector spike verifies ingestion first.</td></tr>
+</table>
+<div class="gate"><div class="t">What the readiness assessment changes</div>
+  Ten factors are high or fair and two are low, and both low factors sit on the client side of the
+  boundary rather than ours. That is the argument for the shape of the plan: <b>everything that can be
+  built without data access is built first</b>, so a slip in the IT meeting costs schedule rather than
+  momentum, and the pilot start date never depends on a decision we do not control.</div>
+
+<h3>A.6 Scope</h3>
+<div class="grid2">
+  <div class="box on"><span class="tag">In</span><div class="t">Breadth, depth, period</div>
+    <p>Beta France commercial operations. Two pilot sectors in Rhone Alpes and Sud Est first, ten users
+    at the wider test. All four architecture domains. Baseline to day ninety, with the target
+    architecture defined far enough to price industrialisation.</p></div>
+  <div class="box off"><span class="tag">Out</span><div class="t">Explicitly excluded</div>
+    <p>The manager dashboard, base package. Inbound voice reception and real time SAP, both priced
+    options. Automated outbound calling of any kind. Any spoken commitment on price, stock, availability
+    or delivery. Aged balance dunning and Country Manager email triage, recorded as expansion cases.</p></div>
+</div>
+
+<h3>A.7 Value proposition, by stakeholder</h3>
+<table>
+  <tr><th style="width:38mm">Stakeholder</th><th>What they actually get</th></tr>
+  <tr><td>The representative</td><td>The evening back. One dictation instead of an hour of typing, and
+      a day already ordered when the phone comes out of the pocket.</td></tr>
+  <tr><td>The sponsor</td><td>A number he can take to Milan that was measured rather than
+      asserted.</td></tr>
+  <tr><td>Customer service</td><td>Structured memos with an account attached, instead of a voicemail and
+      a callback.</td></tr>
+  <tr><td>Group IT</td><td>A system that requests no send permission, holds no credential in the
+      browser, and can be audited action by action.</td></tr>
+  <tr><td>The group</td><td>A pattern that installs in the next subsidiary without a rebuild, and a
+      management layer that works even where the sales force is agents rather than employees.</td></tr>
+</table>
+
+<h3>A.8 The Architecture Vision</h3>
+<div class="gate"><div class="t">Stated so it can be falsified</div>
+  By day ninety, two representatives in Rhone Alpes and Sud Est plan their week from the client book
+  rather than from memory, dictate every visit once and never retype it, and see their freed capacity
+  filled with qualified prospect stops that the system proposed and they accepted. The evidence is five
+  indicators measured against a baseline captured before they started, not an impression gathered
+  afterwards. The architecture that produced it runs in Beta's own European tenant, requests no
+  permission to send anything in a representative's name, and installs in the next subsidiary without a
+  rebuild.</div>
+<p>Every clause there is checkable. Planning from the book is node R2.4. Dictating once and never
+retyping is R15.1 and indicator R25.4. Accepted prospect stops are R3.3 and R3.4. The baseline before
+the start is R25.6, which refuses to report an indicator that has no baseline. No permission to send is
+the omitted Graph scope, asserted at the token exchange. Installing without a rebuild is the layer
+separation the gate enforces.</p>
+
+<h3>A.9 Transformation risks</h3>
+<p>Rated before mitigation and after, so the mitigation has to earn its place.</p>
+<table>
+  <tr><th style="width:40mm">Risk</th><th style="width:20mm">Initial</th><th>Mitigation already in the
+      architecture</th><th style="width:20mm">Residual</th></tr>
+  <tr><td>Data access slips at the IT meeting</td><td>Critical, likely</td><td>Everything buildable
+      without access is built first; hosting options priced separately so the quote does not wait on
+      architecture</td><td>Marginal, occasional</td></tr>
+  <tr><td>ProClient cannot accept automated notes</td><td>Critical, occasional</td><td>The spike
+      verifies ingestion first; SharePoint fallback is standing, and node R15.2 refuses a fallback that
+      does not record why</td><td>Marginal, seldom</td></tr>
+  <tr><td>The voice loop fails on the actual handset</td><td>Critical, likely</td><td>Hardened on the
+      real device before anything is built on it; text stays the fallback input</td><td>Marginal,
+      occasional</td></tr>
+  <tr><td>European speech misses the latency budget</td><td>Critical, occasional</td><td>Instrumented
+      before field cutover; documented fallback is text first with voice secondary, escalated rather
+      than absorbed</td><td>Marginal, seldom</td></tr>
+  <tr><td>Representatives do not adopt</td><td>Catastrophic, occasional</td><td>Bottom up through two
+      respected seniors; first impression engineered; anything data dependent reaches the field only
+      after access</td><td>Critical, seldom</td></tr>
+  <tr><td>The value case cannot be proven at day ninety</td><td>Critical, likely</td><td>Baseline in days
+      one to fifteen, a basket rather than one headline, and reporting refused where no baseline
+      exists</td><td>Marginal, seldom</td></tr>
+  <tr><td>Scope drifts between documents</td><td>Critical, frequent</td><td>Already occurred once.
+      Evidence hierarchy with the proposal on top, and a gate that re keys rather than
+      negotiates</td><td>Negligible, seldom</td></tr>
+  <tr><td>Contact and sales data quality</td><td>Marginal, likely</td><td>Phase one audit focused on
+      what is exploitable; contact reconciliation as a named workstream</td><td>Negligible,
+      occasional</td></tr>
+</table>
+
+<h3>A.10 Communications</h3>
+<table>
+  <tr><th style="width:34mm">Audience</th><th>What, and when</th></tr>
+  <tr><td>Sponsor</td><td>Weekly indicator note during the pilot; the day ninety evidence pack.</td></tr>
+  <tr><td>Group IT</td><td>Security assurance brief and the sovereignty position before the 27 or 28
+      August meeting; the six instruction items as the agenda.</td></tr>
+  <tr><td>Pilot representatives</td><td>One page onboarding each before the wider test, node X6, and a
+      two week feedback cycle that lands in the decisions log within the week.</td></tr>
+  <tr><td>DPO</td><td>Impact assessment session during framing, and the processing register before any
+      production purpose.</td></tr>
+  <tr><td>Group leadership</td><td>Day ninety only. The sponsor does not present before the results are
+      solid.</td></tr>
+</table>
 """
 
 PHASE_B = """
