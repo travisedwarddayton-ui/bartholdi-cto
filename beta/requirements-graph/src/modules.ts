@@ -75,7 +75,7 @@ export const MODULES: ModuleSpec[] = [
     path: "apps/mobile/src/features/voice/transcribe.ts",
     exports: {
       streamTranscript:
-        "(handle: CaptureHandle, onPartial: (t: string) => void) => Promise<string>",
+        "(handle: CaptureHandle, chunks: string[], onPartial: (t: string) => void) => string",
     },
   },
   {
@@ -94,7 +94,7 @@ export const MODULES: ModuleSpec[] = [
     path: "services/bff/src/auth/entra.ts",
     exports: {
       resolveRepFromToken: "(req: FastifyRequest) => RepIdentity",
-      onBehalfOf: "(userToken: string, scope: GraphScope) => Promise<string>",
+      onBehalfOf: "(userToken: string, scope: GraphScope) => string",
     },
   },
   {

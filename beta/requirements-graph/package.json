@@ -3,9 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "LangGraph whose nodes are the Beta V1 software requirements in order of execution, with correspondence verification back to modules and functions.",
+  "description": "LangGraph whose nodes are the Beta V1 software requirements, decomposed into a tree, executed in runtime order, with a quality gate of executable assertions on every leaf.",
   "scripts": {
     "verify": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "gate": "npm run typecheck && npm run verify",
     "dot": "tsx src/index.ts --dot"
   },
   "dependencies": {

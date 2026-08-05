@@ -31,6 +31,8 @@ import {
   EXCLUDED, NODES, NODE_BY_ID, childrenOf, depthOf, isLeaf, type TreeNode,
 } from "./tree.js";
 import { LAYER_RULES, MODULE_BY_ID, MODULES } from "./modules.js";
+import { GATES } from "./gates.js";
+import { IMPL } from "./impl/index.js";
 
 export interface TraceRow {
   order: number;
@@ -43,6 +45,8 @@ export interface TraceRow {
   target: string;
   layer: string;
   test: string;
+  assertions: number;
+  passed: number;
   coherent: boolean;
 }
 
@@ -79,6 +83,14 @@ export function checkLeaf(n: TreeNode): Finding[] {
   }
   if (!(n.fn in mod.exports)) {
     out.push({ severity: "fail", id: n.id, message: `names ${n.module}.${n.fn}, which that module does not export` });
+  }
+  // Correspondence is a property of the code, not a claim in a table: resolve
+  // the function through the implementation registry and require it callable.
+  const impl = IMPL[n.module]?.[n.fn];
+  if (impl === undefined) {
+    out.push({ severity: "fail", id: n.id, message: `has no implementation registered at ${n.module}.${n.fn}` });
+  } else if (typeof impl !== "function" && typeof impl !== "number") {
+    out.push({ severity: "fail", id: n.id, message: `resolves ${n.module}.${n.fn} to a ${typeof impl}, which is not callable` });
   }
   if (mod.outbound && !LAYER_RULES.outboundLayers.has(mod.layer)) {
     out.push({
@@ -120,15 +132,52 @@ export function checkParent(n: TreeNode): Finding[] {
   return out;
 }
 
+/** Runs the node's quality gate: every assertion calls the real function. */
+export function runGate(nodeIdStr: string): { findings: Finding[]; total: number; passed: number } {
+  const gate = GATES[nodeIdStr];
+  if (!gate || gate.length === 0) {
+    return {
+      findings: [{
+        severity: "fail", id: nodeIdStr,
+        message: "has no quality gate. A leaf without an assertion is a claim nobody checked",
+      }],
+      total: 0, passed: 0,
+    };
+  }
+  const findings: Finding[] = [];
+  let passed = 0;
+  for (const a of gate) {
+    try { a.run(); passed += 1; }
+    catch (e) {
+      findings.push({
+        severity: "fail", id: nodeIdStr,
+        message: `assertion "${a.name}" (${a.clause}) failed: ${(e as Error).message}`,
+      });
+    }
+  }
+  return { findings, total: gate.length, passed };
+}
+
 export function buildGraph() {
   let counter = 0;
   const g = new StateGraph(RunState);
 
   for (const n of NODES) {
     g.addNode(nodeId(n.id), async (state: RunStateType) => {
-      const findings = isLeaf(n)
-        ? [...checkLeaf(n), ...checkEvidence(n)]
-        : [...checkParent(n), ...checkEvidence(n)];
+      let assertions = 0, passed = 0;
+      let findings: Finding[];
+      if (isLeaf(n)) {
+        const corr = checkLeaf(n);
+        const gate = corr.length === 0 ? runGate(n.id) : { findings: [], total: 0, passed: 0 };
+        assertions = gate.total; passed = gate.passed;
+        findings = [...corr, ...gate.findings, ...checkEvidence(n)];
+      } else {
+        findings = [...checkParent(n), ...checkEvidence(n)];
+        for (const k of childrenOf(n.id)) {
+          const kr = state.trace.find((t) => t.id === k.id);
+          if (kr) { assertions += kr.assertions; passed += kr.passed; }
+        }
+      }
 
       // Roll up: a parent is coherent only if no descendant reported incoherent.
       const kids = childrenOf(n.id).map((k) => k.id);
@@ -154,6 +203,8 @@ export function buildGraph() {
         target: isLeaf(n) ? `${n.module}.${n.fn}` : `${kids.length} child node(s)`,
         layer: mod?.layer ?? "",
         test: n.test ?? "",
+        assertions,
+        passed,
         coherent,
       };
       return {
@@ -243,10 +294,14 @@ export function buildGraph() {
     const leaves = NODES.filter(isLeaf);
     const coherentLeaves = leaves.filter((l) => !state.incoherent.includes(l.id)).length;
     const pct = ((coherentLeaves / leaves.length) * 100).toFixed(1);
+    const leafRows = state.trace.filter((t) => t.kind === "function");
+    const total = leafRows.reduce((n, r) => n + r.assertions, 0);
+    const passedA = leafRows.reduce((n, r) => n + r.passed, 0);
+    const apct = total ? ((passedA / total) * 100).toFixed(1) : "0.0";
     const verdict =
       fails.length === 0 && missed.length === 0
-        ? `PASS, coherence ${pct} percent`
-        : `FAIL, coherence ${pct} percent: ${fails.length} failure(s), ${missed.length} node(s) never executed`;
+        ? `PASS, coherence ${pct} percent, assertions ${passedA} of ${total} at ${apct} percent`
+        : `FAIL, coherence ${pct} percent, assertions ${passedA} of ${total} at ${apct} percent: ${fails.length} failure(s), ${missed.length} node(s) never executed`;
     return { verdict };
   });
 

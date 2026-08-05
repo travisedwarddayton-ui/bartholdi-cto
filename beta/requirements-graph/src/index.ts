@@ -7,6 +7,7 @@
 
 import { buildGraph, toDot, type Finding, type TraceRow } from "./graph.js";
 import { NODES, childrenOf, isLeaf } from "./tree.js";
+import { GATES, assertionCount } from "./gates.js";
 import { MODULES } from "./modules.js";
 
 const pad = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s.padEnd(n));
@@ -27,7 +28,7 @@ async function main() {
   console.log("=".repeat(132));
   console.log(
     pad("#", 4) + pad("NODE", 46) + pad("KIND", 12) + pad("EVIDENCE", 17) +
-    pad("IMPLEMENTED BY", 40) + pad("TEST", 13) + "OK",
+    pad("IMPLEMENTED BY", 40) + pad("TEST", 13) + pad("GATE", 9) + "OK",
   );
   console.log("-".repeat(132));
   for (const t of trace) {
@@ -35,6 +36,7 @@ async function main() {
     console.log(
       pad(String(t.order), 4) + pad(indent + t.id, 46) + pad(t.kind, 12) +
       pad(t.evidence, 17) + pad(t.target, 40) + pad(t.test, 13) +
+      pad(t.assertions ? `${t.passed}/${t.assertions}` : "", 9) +
       (t.coherent ? "yes" : "NO"),
     );
   }
@@ -68,9 +70,23 @@ async function main() {
   console.log(`  leaves resolving to code    ${leaves.length - fails.filter((f) => leaves.some((l) => l.id === f.id)).length} of ${leaves.length}`);
   console.log(`  exports claimed by a leaf   ${exportedFns.length - unclaimed.length} of ${exportedFns.length}`);
   console.log(`  nodes with a source key     ${withEvidence} of ${NODES.length}, remainder carry a written derivation`);
+  const leafRows = trace.filter((t) => t.kind === "function");
+  const totalA = leafRows.reduce((n, r) => n + r.assertions, 0);
+  const passA = leafRows.reduce((n, r) => n + r.passed, 0);
+  const gated = leafRows.filter((r) => r.assertions > 0).length;
   console.log(
     `  node to function coherence  ${(((exportedFns.length - unclaimed.length) / exportedFns.length) * 100).toFixed(1)} percent`,
   );
+
+  console.log("\nQUALITY GATES");
+  console.log("=".repeat(132));
+  console.log(`  leaves with a gate          ${gated} of ${leaves.length}`);
+  console.log(`  assertions declared         ${assertionCount()}`);
+  console.log(`  assertions executed         ${totalA}`);
+  console.log(`  assertions passed           ${passA}`);
+  console.log(`  assertion success           ${totalA ? ((passA / totalA) * 100).toFixed(1) : "0.0"} percent`);
+  const perNode = leafRows.map((r) => r.assertions);
+  console.log(`  assertions per leaf         min ${Math.min(...perNode)}, max ${Math.max(...perNode)}`);
 
   console.log(`\nVERDICT  ${result.verdict}\n`);
   if (String(result.verdict).startsWith("FAIL")) process.exitCode = 1;
