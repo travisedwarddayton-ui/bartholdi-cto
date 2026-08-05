@@ -1,40 +1,49 @@
 /**
- * The LangGraph.
+ * The LangGraph, built from the tree.
  *
- * The nodes ARE the requirements. One node per requirement in requirements.ts,
- * wired by `dependsOn`, which is runtime execution order rather than document
- * order, so the topology is the product's own sequence: boot, then the morning
- * plan, then the visit, then the follow up, then the cross cutting sizing gate.
+ * Every node in tree.ts becomes a node in the graph. Edges come from both
+ * relations:
  *
- * Each requirement node verifies its own correspondence as it executes:
+ *   children -> parent    a parent runs only once every child has reported, so
+ *                         a parent's coherence is the conjunction of its
+ *                         children's. This is the roll up.
+ *
+ *   parent -> children    of anything that dependsOn it. Execution order is
+ *   of a dependency        declared between requirements; the leaves inherit it
+ *                          by sitting under their requirement.
+ *
+ * So the graph is the tree, executed in the product's own order, and the root
+ * node V1 cannot report coherent unless every leaf beneath it did.
+ *
+ * Coherence, checked per leaf and rolled up:
  *   1  the module it names exists
  *   2  the function it names is exported by that module
- *   3  the layer that module sits in is allowed to do that kind of work
- *   4  the requirement carries evidence, or an explicit derivation
+ *   3  the layer is allowed to do that kind of work
+ *   4  the node carries evidence, or an explicit written derivation
+ *   5  no export anywhere in the map is left unclaimed
  *
- * Two nodes then run over the whole result:
- *   orphanScan   exported functions no requirement claims  -> warning
- *   gate         any unmapped or unevidenced requirement   -> fail closed
- *
- * Fail closed is the point. A requirement with no module is not a to do item at
- * the bottom of a report, it stops the graph.
+ * The gate fails closed. A leaf with no function is not a to do item at the
+ * bottom of a report, it stops the graph.
  */
 
 import { Annotation, END, START, StateGraph } from "@langchain/langgraph";
-import { EXCLUDED, REQUIREMENTS, type Requirement } from "./requirements.js";
+import {
+  EXCLUDED, NODES, NODE_BY_ID, childrenOf, depthOf, isLeaf, type TreeNode,
+} from "./tree.js";
 import { LAYER_RULES, MODULE_BY_ID, MODULES } from "./modules.js";
 
 export interface TraceRow {
   order: number;
   id: string;
+  depth: number;
+  kind: string;
+  title: string;
   phase: string;
-  status: "stated" | "derived";
   evidence: string;
-  module: string;
-  fn: string;
+  target: string;
   layer: string;
   test: string;
-  ok: boolean;
+  coherent: boolean;
 }
 
 export interface Finding {
@@ -44,22 +53,11 @@ export interface Finding {
 }
 
 const RunState = Annotation.Root({
-  executed: Annotation<string[]>({
-    reducer: (a, b) => a.concat(b),
-    default: () => [],
-  }),
-  trace: Annotation<TraceRow[]>({
-    reducer: (a, b) => a.concat(b),
-    default: () => [],
-  }),
-  findings: Annotation<Finding[]>({
-    reducer: (a, b) => a.concat(b),
-    default: () => [],
-  }),
-  verdict: Annotation<string>({
-    reducer: (_a, b) => b,
-    default: () => "pending",
-  }),
+  executed: Annotation<string[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
+  trace: Annotation<TraceRow[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
+  findings: Annotation<Finding[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
+  incoherent: Annotation<string[]>({ reducer: (a, b) => a.concat(b), default: () => [] }),
+  verdict: Annotation<string>({ reducer: (_a, b) => b, default: () => "pending" }),
 });
 
 export type RunStateType = typeof RunState.State;
@@ -67,148 +65,168 @@ export type RunStateType = typeof RunState.State;
 /** LangGraph node ids must be plain; requirement ids carry dots. */
 export const nodeId = (id: string) => id.replace(/\./g, "_");
 
-/**
- * The correspondence check. This is the whole point of the exercise: a
- * requirement is only satisfied when a named function on a named module in an
- * allowed layer exists to carry it, and the requirement itself is traceable to
- * a source or to a written derivation.
- */
-export function checkCorrespondence(r: Requirement): Finding[] {
+/** Leaf level correspondence: does this node have a real function behind it. */
+export function checkLeaf(n: TreeNode): Finding[] {
   const out: Finding[] = [];
-  const mod = MODULE_BY_ID.get(r.module);
-
+  if (!n.module || !n.fn) {
+    out.push({ severity: "fail", id: n.id, message: "is a leaf that names no module or function" });
+    return out;
+  }
+  const mod = MODULE_BY_ID.get(n.module);
   if (!mod) {
-    out.push({
-      severity: "fail",
-      id: r.id,
-      message: `names module "${r.module}", which does not exist in the module map`,
-    });
-    return out; // nothing further is checkable
+    out.push({ severity: "fail", id: n.id, message: `names module "${n.module}", absent from the module map` });
+    return out;
   }
-
-  if (!(r.fn in mod.exports)) {
-    out.push({
-      severity: "fail",
-      id: r.id,
-      message: `names ${r.module}.${r.fn}, which that module does not export`,
-    });
+  if (!(n.fn in mod.exports)) {
+    out.push({ severity: "fail", id: n.id, message: `names ${n.module}.${n.fn}, which that module does not export` });
   }
-
-  // Layer rule: only n8n may act outside the system.
-  const isOutboundWork = /^(R5\.2|R7\.2|X7)$/.test(r.id) || mod.outbound === true;
   if (mod.outbound && !LAYER_RULES.outboundLayers.has(mod.layer)) {
     out.push({
-      severity: "fail",
-      id: r.id,
-      message: `module ${r.module} is marked outbound but sits in layer "${mod.layer}", which may not act outside the system`,
+      severity: "fail", id: n.id,
+      message: `module ${n.module} is outbound but sits in layer "${mod.layer}", which may not act outside the system`,
     });
   }
-  if (isOutboundWork && LAYER_RULES.neverOutbound.has(mod.layer) && mod.outbound) {
+  if (mod.outbound && LAYER_RULES.neverOutbound.has(mod.layer)) {
     out.push({
-      severity: "fail",
-      id: r.id,
+      severity: "fail", id: n.id,
       message: `outbound work assigned to layer "${mod.layer}", which may never hold a credential`,
     });
   }
-
-  // Evidence rule.
-  if (r.status === "stated" && r.evidence.length === 0) {
-    out.push({
-      severity: "fail",
-      id: r.id,
-      message: "is marked stated but carries no evidence key",
-    });
-  }
-  if (r.status === "derived" && !r.derivation.trim()) {
-    out.push({
-      severity: "fail",
-      id: r.id,
-      message: "is marked derived but carries no written derivation",
-    });
-  }
-  if (r.status === "derived" && r.evidence.length === 0) {
-    out.push({
-      severity: "warn",
-      id: r.id,
-      message:
-        "is derived from no source at all, so it rests entirely on the written derivation. Confirm it with the client before it is priced",
-    });
-  }
-
   return out;
 }
 
-/** Builds the graph: one node per requirement, edges from dependsOn. */
-export function buildGraph() {
-  const byId = new Map(REQUIREMENTS.map((r) => [r.id, r]));
-  let counter = 0;
+/** Every node, leaf or parent, must be traceable to a source or a derivation. */
+export function checkEvidence(n: TreeNode): Finding[] {
+  if (n.evidence.length > 0) return [];
+  if (n.derivation && n.derivation.trim().length > 20) {
+    return [{
+      severity: "warn", id: n.id,
+      message: "rests on a written derivation with no source key. Confirm with the client before it is priced",
+    }];
+  }
+  return [{ severity: "fail", id: n.id, message: "carries neither an evidence key nor a written derivation" }];
+}
 
+/** A parent with no children is a requirement nobody decomposed. */
+export function checkParent(n: TreeNode): Finding[] {
+  const kids = childrenOf(n.id);
+  const out: Finding[] = [];
+  if (kids.length === 0) {
+    out.push({ severity: "fail", id: n.id, message: `is a ${n.kind} with no children, so nothing implements it` });
+  }
+  if (n.module || n.fn) {
+    out.push({ severity: "fail", id: n.id, message: "is a parent that also names a function; decompose or demote it" });
+  }
+  return out;
+}
+
+export function buildGraph() {
+  let counter = 0;
   const g = new StateGraph(RunState);
 
-  for (const r of REQUIREMENTS) {
-    g.addNode(nodeId(r.id), async (_state: RunStateType) => {
-      const findings = checkCorrespondence(r);
-      const mod = MODULE_BY_ID.get(r.module);
+  for (const n of NODES) {
+    g.addNode(nodeId(n.id), async (state: RunStateType) => {
+      const findings = isLeaf(n)
+        ? [...checkLeaf(n), ...checkEvidence(n)]
+        : [...checkParent(n), ...checkEvidence(n)];
+
+      // Roll up: a parent is coherent only if no descendant reported incoherent.
+      const kids = childrenOf(n.id).map((k) => k.id);
+      const brokenKid = kids.some((k) => state.incoherent.includes(k));
+      const selfBroken = findings.some((f) => f.severity === "fail");
+      const coherent = !selfBroken && !brokenKid;
+      if (!coherent && !selfBroken) {
+        findings.push({
+          severity: "fail", id: n.id,
+          message: "is incoherent because a child beneath it is incoherent",
+        });
+      }
+
+      const mod = n.module ? MODULE_BY_ID.get(n.module) : undefined;
       const row: TraceRow = {
         order: ++counter,
-        id: r.id,
-        phase: r.phase,
-        status: r.status,
-        evidence: r.evidence.length ? r.evidence.join(", ") : "derived only",
-        module: r.module,
-        fn: r.fn,
-        layer: mod?.layer ?? "MISSING",
-        test: r.test,
-        ok: !findings.some((f) => f.severity === "fail"),
+        id: n.id,
+        depth: depthOf(n.id),
+        kind: n.kind,
+        title: n.title,
+        phase: n.phase,
+        evidence: n.evidence.length ? n.evidence.join(", ") : "derivation only",
+        target: isLeaf(n) ? `${n.module}.${n.fn}` : `${kids.length} child node(s)`,
+        layer: mod?.layer ?? "",
+        test: n.test ?? "",
+        coherent,
       };
-      return { executed: [r.id], trace: [row], findings };
+      return {
+        executed: [n.id],
+        trace: [row],
+        findings,
+        incoherent: coherent ? [] : [n.id],
+      };
     });
   }
 
-  // Edges are the execution order. The array form of addEdge is a genuine fan
-  // in: the node waits for every dependency rather than firing once per
-  // incoming edge, which is what keeps each requirement executing exactly once
-  // even when its dependencies sit at different depths.
-  for (const r of REQUIREMENTS) {
-    if (r.dependsOn.length === 0) {
-      g.addEdge(START, nodeId(r.id) as never);
-      continue;
-    }
-    for (const dep of r.dependsOn) {
-      if (!byId.has(dep)) {
-        throw new Error(`${r.id} depends on ${dep}, which is not a requirement`);
-      }
-    }
-    g.addEdge(r.dependsOn.map(nodeId) as never, nodeId(r.id) as never);
+  // --- tree edges: children roll up into their parent ----------------------
+  const parents = NODES.filter((n) => childrenOf(n.id).length > 0);
+  for (const p of parents) {
+    const kids = childrenOf(p.id).map((k) => nodeId(k.id));
+    g.addEdge(kids as never, nodeId(p.id) as never);
   }
 
-  // Terminals feed the scan.
-  const hasDependents = new Set(REQUIREMENTS.flatMap((r) => r.dependsOn));
-  const terminals = REQUIREMENTS.filter((r) => !hasDependents.has(r.id));
+  // --- execution edges: a dependency releases the dependent's children ------
+  // A requirement's children may not start until everything it dependsOn has
+  // rolled up. Requirements with no dependency start from their phase's entry.
+  const entryFor = (n: TreeNode): string[] => {
+    const kids = childrenOf(n.id);
+    return kids.length ? kids.map((k) => nodeId(k.id)) : [nodeId(n.id)];
+  };
 
-  g.addNode("orphanScan", async (state: RunStateType) => {
-    const claimed = new Set(REQUIREMENTS.map((r) => `${r.module}.${r.fn}`));
+  for (const n of NODES) {
+    if (n.kind !== "requirement") continue;
+    const deps = n.dependsOn ?? [];
+    const entries = entryFor(n);
+    if (deps.length === 0) {
+      for (const e of entries) g.addEdge(START, e as never);
+      continue;
+    }
+    for (const d of deps) {
+      if (!NODE_BY_ID.has(d)) throw new Error(`${n.id} dependsOn ${d}, which is not a node`);
+    }
+    for (const e of entries) g.addEdge(deps.map(nodeId) as never, e as never);
+  }
+
+  // --- whole map scans ------------------------------------------------------
+  g.addNode("mapScan", async () => {
     const findings: Finding[] = [];
+    const claimed = new Map<string, string[]>();
+    for (const n of NODES) {
+      if (!isLeaf(n) || !n.module || !n.fn) continue;
+      const key = `${n.module}.${n.fn}`;
+      claimed.set(key, [...(claimed.get(key) ?? []), n.id]);
+    }
     for (const m of MODULES) {
       for (const fn of Object.keys(m.exports)) {
         if (fn === fn.toUpperCase()) continue; // named constants, not functions
-        if (!claimed.has(`${m.id}.${fn}`)) {
+        const key = `${m.id}.${fn}`;
+        if (!claimed.has(key)) {
           findings.push({
-            severity: "warn",
-            id: `${m.id}.${fn}`,
-            message:
-              "is exported but no requirement claims it. Either it is an internal helper, or it is scope nobody asked for",
+            severity: "fail", id: key,
+            message: "is exported but no leaf claims it. Either a requirement is missing, or the export is scope nobody asked for",
           });
         }
       }
     }
-    // Excluded scope must not be served by any claimed module.
-    for (const ex of EXCLUDED) {
-      const offenders = REQUIREMENTS.filter((r) => r.module.includes(ex.area));
-      for (const o of offenders) {
+    for (const [key, owners] of claimed) {
+      if (owners.length > 1) {
         findings.push({
-          severity: "fail",
-          id: o.id,
+          severity: "warn", id: key,
+          message: `is shared by ${owners.join(" and ")}. Legitimate reuse, recorded so it is a decision rather than an accident`,
+        });
+      }
+    }
+    for (const ex of EXCLUDED) {
+      for (const n of NODES.filter((x) => x.module?.includes(ex.area))) {
+        findings.push({
+          severity: "fail", id: n.id,
           message: `is served by a module in excluded area "${ex.area}" (${ex.evidence})`,
         });
       }
@@ -216,46 +234,51 @@ export function buildGraph() {
     return { findings };
   });
 
-  g.addEdge(terminals.map((t) => nodeId(t.id)) as never, "orphanScan" as never);
+  g.addEdge(nodeId("V1") as never, "mapScan" as never);
 
   g.addNode("gate", async (state: RunStateType) => {
     const fails = state.findings.filter((f) => f.severity === "fail");
     const covered = new Set(state.executed);
-    const missed = REQUIREMENTS.filter((r) => !covered.has(r.id)).map((r) => r.id);
+    const missed = NODES.filter((n) => !covered.has(n.id)).map((n) => n.id);
+    const leaves = NODES.filter(isLeaf);
+    const coherentLeaves = leaves.filter((l) => !state.incoherent.includes(l.id)).length;
+    const pct = ((coherentLeaves / leaves.length) * 100).toFixed(1);
     const verdict =
       fails.length === 0 && missed.length === 0
-        ? "PASS"
-        : `FAIL: ${fails.length} correspondence failure(s), ${missed.length} requirement(s) never executed`;
+        ? `PASS, coherence ${pct} percent`
+        : `FAIL, coherence ${pct} percent: ${fails.length} failure(s), ${missed.length} node(s) never executed`;
     return { verdict };
   });
 
-  g.addEdge("orphanScan" as never, "gate" as never);
+  g.addEdge("mapScan" as never, "gate" as never);
   g.addEdge("gate" as never, END);
 
   return g.compile();
 }
 
-/** Graphviz of the same topology, so the order of execution is reviewable. */
+/** Graphviz of the tree, with execution edges dashed. */
 export function toDot(): string {
-  const lines = [
-    "digraph beta_v1_requirements {",
-    "  rankdir=TB; node [shape=box, style=rounded, fontname=Helvetica, fontsize=9];",
-  ];
   const colour: Record<string, string> = {
-    boot: "#6b7280",
-    morning: "#2f6b4f",
-    visit: "#8a6234",
-    followup: "#16233f",
-    cross: "#8a6a2f",
+    boot: "#6b7280", morning: "#2f6b4f", visit: "#8a6234",
+    followup: "#16233f", cross: "#8a6a2f",
   };
-  for (const r of REQUIREMENTS) {
-    const label = `${r.id}\\n${r.module}.${r.fn}`;
-    lines.push(
-      `  "${r.id}" [label="${label}", color="${colour[r.phase]}", fontcolor="${colour[r.phase]}"];`,
-    );
+  const lines = [
+    "digraph beta_v1_requirement_tree {",
+    "  rankdir=LR; compound=true;",
+    '  node [shape=box, style=rounded, fontname=Helvetica, fontsize=8];',
+  ];
+  for (const n of NODES) {
+    const shape = n.kind === "function" ? "box" : "folder";
+    const label = isLeaf(n) ? `${n.id}\\n${n.module}.${n.fn}` : `${n.id}\\n${n.title}`;
+    lines.push(`  "${n.id}" [label="${label}", shape=${shape}, color="${colour[n.phase]}"];`);
   }
-  for (const r of REQUIREMENTS) {
-    for (const d of r.dependsOn) lines.push(`  "${d}" -> "${r.id}";`);
+  for (const n of NODES) {
+    if (n.parent) lines.push(`  "${n.parent}" -> "${n.id}";`);
+  }
+  for (const n of NODES) {
+    for (const d of n.dependsOn ?? []) {
+      lines.push(`  "${d}" -> "${n.id}" [style=dashed, color="#b0b6c0", constraint=false];`);
+    }
   }
   lines.push("}");
   return lines.join("\n");

@@ -1,77 +1,99 @@
-# Beta V1 requirements graph
+# Beta V1 requirement tree
 
-A LangGraph whose **nodes are the software requirements**, wired in **order of
-execution**, that verifies every requirement corresponds to a module and a
-function, and fails closed when one does not.
+A LangGraph whose **nodes are the software requirements**, decomposed into a
+**tree** that reaches down to one implementable function per leaf, executed in
+the product's **runtime order**, and gated on **100 percent coherence** between
+every node and the function that implements it.
 
 ```bash
 npm install
-npm run verify        # traceability matrix, findings, verdict; exit 1 on FAIL
-npm run dot > g.dot   # graphviz of the same topology
+npm run verify        # tree in execution order, findings, coherence, verdict
+npm run dot > t.dot   # graphviz: tree edges solid, execution edges dashed
 ```
 
-## Why a graph and not a spreadsheet
+Current state: **PASS, coherence 100.0 percent.** 84 nodes, 4 levels, 36 parents
+each with children, 48 leaves each resolving to a real export, 47 of 47 exports
+claimed, exit code 0.
 
-A traceability matrix in a spreadsheet is a snapshot that rots the moment
-somebody renames a function. This is executable: the topology *is* the product's
-runtime order, so reading the graph tells you what has to work before what, and
-running it tells you whether the code map still matches the requirement baseline.
-It exits non zero, so it belongs in the pipeline rather than in a folder.
+## Two relations, deliberately not the same relation
 
-## The logical process it encodes
+| Relation | Field | Meaning |
+| --- | --- | --- |
+| Decomposition | `parent` | A node with sub functions **is** a parent node. Depth continues until a node names exactly one implementable function. That is the tree. |
+| Execution | `dependsOn` | What must have run first at runtime inside the product. That is the DAG. |
 
-1. **Ground each requirement in a source.** Every entry in `src/requirements.ts`
-   carries an evidence key. `stated` means it appears in a source in substance.
-   `derived` means it does not, and the written derivation is mandatory. The
-   TypeScript union makes a requirement with neither unconstructable.
-2. **Order by execution, not by document.** `dependsOn` is what must have run
-   first at runtime. The result is the representative's own day: boot, morning
-   plan, visit, follow up, then the cross cutting sizing gate.
-3. **Bind each requirement to exactly one function.** `module` plus `fn`, checked
-   against `src/modules.ts`, which also records the path so a reviewer can go and
-   look.
-4. **Check the credential boundary as data.** Each module declares a `layer`. Only
-   `n8n` may act outside the system; `pwa`, `graph` and `adapter` may never hold a
-   credential. The rule is enforced in `checkCorrespondence`, not in a comment.
-5. **Scan for orphans.** Exported functions no requirement claims are surfaced as
-   warnings: either an internal helper, or scope nobody asked for.
-6. **Fail closed at the gate.** Any unmapped requirement, any missing function,
-   any requirement that never executed, and the run fails.
+The graph is built from both. Children roll up into their parent, so a parent is
+coherent only if every descendant is; and a dependency releases the children of
+whatever depends on it, so the traversal order is the representative's own day.
+The root `V1` cannot report coherent unless all 48 leaves did.
+
+```
+V1
+├── P.boot      identity, adapters, data in memory
+├── P.morning   cadence, route, injection, calendar, offline cache
+├── P.visit     capture, turn machine, transcript, note, grounding, draft
+├── P.followup  memo, orders, email, task, appointment, fallback, audit
+└── P.cross     language, onboarding, sizing
+```
+
+## What coherence means here
+
+A run is coherent when all five hold, and the gate fails closed otherwise:
+
+1. Every leaf names a module that exists and a function that module exports.
+2. Every parent has at least one child, and names no function itself.
+3. Every export in the module map is claimed by at least one leaf.
+4. Every node carries an evidence key, or a written derivation in its place.
+5. The layer that owns a function is allowed to do that work. Only `n8n` may act
+   outside the system; `pwa`, `graph` and `adapter` may never hold a credential.
 
 ## Evidence keys
 
 | Key | Source | Authority |
 | --- | --- | --- |
-| `E1`..`E4` | Rafael Zamora Riesco, email of 5 Aug 2026 16:13 CEST, numbered sections | **Scope. Supersedes everything.** |
+| `E1`..`E4` | Rafael Zamora Riesco, email of 5 Aug 2026 16:13 CEST | **Scope. Supersedes everything.** |
 | `S n.n` | Complete project specification v2.0 of 3 Aug 2026 | Behaviour, data, constraints |
 | `T:line` | Call transcript of 5 Aug 2026 13:16 to 13:29 CEST | Intent only, superseded by E |
 
-## Current state
+77 of 84 nodes carry a source key. The other 7 carry a written derivation and are
+reported as warnings every run, because a requirement that rests only on my
+reasoning is a question for the client rather than a settled fact:
 
-43 requirements, 33 stated and 10 derived, across 29 modules and 42 claimed
-functions. Verdict PASS. Six warnings stand, each of which is a question for the
-client rather than a defect:
+| Node | Function | Why it exists with no source |
+| --- | --- | --- |
+| `X1.b` | `bff/auth.onBehalfOf` | Delegated Graph calls need a downstream token |
+| `R2.2` | `adapters/osrm.durationMatrix` | An optimised order is not computable without a matrix |
+| `R2.3` | `planner/assemble.computeSlack` | Injection needs slack; slack needs a day budget nobody stated |
+| `R2.4` | `bff/plan.generatePlan` | Something has to own generating and storing the plan |
+| `R3.6` | `pwa/plan.renderDay` | A reason computed and never rendered does not satisfy S6.1.4 |
+| `X4.b` | `pwa/offline.enqueue` | The drain has nothing to drain unless captures are queued |
+| `R7.3` | `n8n/service-memo.execute` | The memo is the one V1 path where the system acts outbound |
 
-- **R2.2 and R2.3 rest on derivation alone.** No source states a travel duration
-  matrix or a working day in minutes, yet neither route optimisation nor prospect
-  injection is computable without them. Confirm before pricing.
-- **The two n8n `execute` workflows are unclaimed.** That is the tool telling us
-  something real: nothing in the written scope asks the system to *send* the recap
-  email. The representative sends it from their own mailbox in the evening ritual.
-  If that holds, version one needs outbound capability for the customer service
-  memo only, which shrinks both the build and the security surface.
-- **`renderDay`, `enqueue`, `onBehalfOf` and `generatePlan`** are internal helpers
-  reached through a claimed function. Left visible on purpose: the scan should
-  make you justify them rather than assume them.
+## What reaching 100 percent changed in the design
+
+Driving the unclaimed exports to zero forced two real decisions rather than two
+bookkeeping edits.
+
+**`n8n/send-approved-email` was deleted from the module map.** No leaf could claim
+it, because nothing in the written scope asks the *system* to send the recap
+email. S6.1.5 puts the send with the representative in the evening ritual.
+Keeping an unused outbound workflow would have widened the credential surface for
+no requirement. V1 needs outbound capability for the customer service memo only,
+which is a smaller build and a shorter security conversation with the IT director.
+
+**Four helpers became requirements with their own evidence.** `onBehalfOf`,
+`renderDay`, `enqueue` and `generatePlan` were sitting in the module map unclaimed.
+Each is now a leaf with a written derivation, which means each is now visible in
+the estimate instead of hiding inside somebody's day rate.
 
 ## Files
 
 | File | What it holds |
 | --- | --- |
-| `src/requirements.ts` | The evidence keyed baseline and the execution dependencies |
+| `src/tree.ts` | The tree: nodes, parents, execution dependencies, evidence |
 | `src/modules.ts` | The Node and React module map, layers, paths, exported signatures |
-| `src/graph.ts` | Graph construction, the correspondence check, orphan scan, gate |
-| `src/index.ts` | Runner: matrix, findings, coverage, verdict, exit code |
+| `src/graph.ts` | Graph construction from both relations, the checks, the gate |
+| `src/index.ts` | Runner: tree render, findings, coherence arithmetic, exit code |
 
-Changing a requirement means changing `requirements.ts`, and the graph will tell
-you immediately whether the code map still satisfies it. That is the whole idea.
+Changing a requirement means changing `tree.ts`, and the run tells you
+immediately whether the implementation still satisfies it.

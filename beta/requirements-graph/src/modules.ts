@@ -266,15 +266,11 @@ export const MODULES: ModuleSpec[] = [
   },
 
   // ------------------------------------------------------------------ n8n --
-  {
-    id: "n8n/send-approved-email",
-    layer: "n8n",
-    path: "workflows/send_approved_email.json",
-    outbound: true,
-    exports: {
-      execute: "(payload: ActionEnvelope & { approvalId: ApprovalId }) => Promise<void>",
-    },
-  },
+  // n8n/send-approved-email was here. Removed: the requirement tree shows no
+  // leaf claiming it, because nothing in the written scope asks the SYSTEM to
+  // send the recap email. S6.1.5 puts the send with the representative in the
+  // evening ritual. Keeping an unused outbound workflow would widen the
+  // credential surface for no requirement.
   {
     id: "n8n/service-memo",
     layer: "n8n",
