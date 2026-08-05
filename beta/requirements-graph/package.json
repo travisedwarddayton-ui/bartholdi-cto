@@ -1,0 +1,20 @@
+{
+  "name": "beta-requirements-graph",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "LangGraph whose nodes are the Beta V1 software requirements in order of execution, with correspondence verification back to modules and functions.",
+  "scripts": {
+    "verify": "tsx src/index.ts",
+    "dot": "tsx src/index.ts --dot"
+  },
+  "dependencies": {
+    "@langchain/langgraph": "^1.4.9",
+    "@langchain/core": "^1.0.7"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "@types/node": "^22.10.2"
+  }
+}

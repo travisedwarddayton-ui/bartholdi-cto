@@ -9,3 +9,5 @@ __pycache__/
 # Never. Trello key and token live in ~/.config/trello/credentials.env, mode 600.
 credentials.env
 *.env
+beta/requirements-graph/node_modules/
+beta/requirements-graph/package-lock.json
