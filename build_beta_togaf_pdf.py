@@ -139,6 +139,11 @@ li{margin-bottom:2px;line-height:1.4}
 .io .r{display:grid;grid-template-columns:20mm 1fr;gap:8px;font-size:8.7px;padding:3px 0;
   border-top:1px solid var(--hair);line-height:1.4}
 .io .r:first-child{border-top:none}
+.gviz{border:1px solid var(--hair);padding:8px 9px 6px;margin:6px 0 9px;break-inside:avoid;
+  background:#fff}
+.gt{font-size:8.6px;font-weight:700;color:var(--navy);font-family:var(--mono);margin-bottom:4px}
+.gt span{font-family:var(--sans);font-weight:400;color:var(--grey);font-size:8.2px}
+.gc{font-size:8.7px;line-height:1.44;margin:5px 0 0}
 .io .r .k{font-size:6.8px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;
   color:var(--bronze);padding-top:2px}
 """
@@ -212,6 +217,154 @@ def io(rows: list[tuple[str, str]]) -> str:
         out.append(f'<div class="r"><div class="k">{k}</div><div>{v}</div></div>')
     out.append("</div>")
     return "".join(out)
+
+
+
+
+# ------------------------------------------------- LangGraph visual renderer
+# Every box carries the requirement node and the function that implements it,
+# so the picture is traceable to the gate rather than decorative.
+
+def gnode(x, y, w, h, title, ref, kind="step"):
+    fill = {"step": "#ffffff", "gate": "#f1f6f3", "io": "#f6f7f9",
+            "fail": "#fdf8ef", "out": "#16233f"}[kind]
+    stroke = {"step": "#16233f", "gate": "#2f6b4f", "io": "#6b7280",
+              "fail": "#8a6a2f", "out": "#16233f"}[kind]
+    tcol = "#ffffff" if kind == "out" else "#16233f"
+    rcol = "#c9b79c" if kind == "out" else "#8a6234"
+    out = [f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="4" fill="{fill}" '
+           f'stroke="{stroke}" stroke-width="1.1"/>']
+    lines = title.split("|")
+    ty = y + h / 2 - (len(lines) - 1) * 4.6 - (3 if ref else 0)
+    for i, ln in enumerate(lines):
+        out.append(f'<text x="{x + w / 2}" y="{ty + i * 9.2}" text-anchor="middle" '
+                   f'font-family="Helvetica,Arial" font-size="7.4" fill="{tcol}">{ln}</text>')
+    if ref:
+        out.append(f'<text x="{x + w / 2}" y="{y + h - 5}" text-anchor="middle" '
+                   f'font-family="monospace" font-size="6" fill="{rcol}">{ref}</text>')
+    return "".join(out)
+
+
+def arrow(x1, y1, x2, y2, label="", dashed=False, curve=0):
+    d = (f"M {x1} {y1} L {x2} {y2}" if not curve else
+         f"M {x1} {y1} Q {(x1 + x2) / 2} {y1 + curve} {x2} {y2}")
+    dash = ' stroke-dasharray="3 2"' if dashed else ""
+    out = [f'<path d="{d}" fill="none" stroke="#6b7280" stroke-width="1"{dash} '
+           f'marker-end="url(#ah)"/>']
+    if label:
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2 + (curve / 2 if curve else -3)
+        out.append(f'<text x="{mx}" y="{my}" text-anchor="middle" font-family="Helvetica,Arial" '
+                   f'font-size="6" fill="#6b7280">{label}</text>')
+    return "".join(out)
+
+
+DEFS = ('<defs><marker id="ah" markerWidth="7" markerHeight="7" refX="6.5" refY="2.6" '
+        'orient="auto"><path d="M0,0 L6,2.6 L0,5.2 z" fill="#6b7280"/></marker></defs>')
+
+
+def graph_debrief():
+    w, h, y = 92, 34, 30
+    xs = [4, 104, 204, 304, 404, 512, 616]
+    n = [("transcribe", "R4.2.a", "step"), ("extract|note", "R4.3.a", "step"),
+         ("resolve|refs", "R4.5.a", "step"), ("ground on|the book", "R4.6.a", "step"),
+         ("verify|grounding", "R4.4.a", "gate"), ("draft in|French", "R5.1.a", "step"),
+         ("approval", "R5.2.a", "gate")]
+    p = [f'<svg viewBox="0 0 716 168" width="100%">{DEFS}']
+    for i, (t, r, k) in enumerate(n):
+        p.append(gnode(xs[i], y, w, h, t, r, k))
+        if i:
+            p.append(arrow(xs[i - 1] + w, y + h / 2, xs[i] - 2, y + h / 2))
+    p.append(arrow(xs[4] + w / 2, y + h, xs[1] + w / 2, y + h + 2,
+                   "ungrounded, retry twice, then state the gap", dashed=True, curve=64))
+    p.append(gnode(512, 126, w, 32, "SharePoint", "R4.7.a", "io"))
+    p.append(gnode(616, 126, w, 32, "ProClient", "R15.1", "out"))
+    p.append(arrow(xs[6] + 16, y + h, 566, 124, "note"))
+    p.append(arrow(xs[6] + w - 10, y + h, 664, 124, "once accepted"))
+    p.append("</svg>")
+    return "".join(p)
+
+
+def graph_action():
+    p = [f'<svg viewBox="0 0 716 226" width="100%">{DEFS}']
+    p.append(gnode(4, 96, 86, 34, "classify|intent", "R7.2", "step"))
+    rows = [("order status", "R6.1 R6.2", 4), ("no commitment", "R6.4", 40),
+            ("service memo", "R7.1", 76), ("client email", "R8.1.a", 112),
+            ("task, French date", "R9.1 R9.2", 148), ("appointment", "R10.1.a", 184)]
+    for t, r, yy in rows:
+        p.append(gnode(126, yy, 132, 30, t, r, "step"))
+        p.append(arrow(90, 113, 124, yy + 15))
+        p.append(arrow(258, yy + 15, 292, 113))
+    p.append(gnode(294, 96, 86, 34, "approval", "R5.2.a", "gate"))
+    p.append(gnode(412, 58, 100, 32, "n8n outbound", "R7.3", "out"))
+    p.append(gnode(412, 134, 100, 32, "fallback task", "R12.1.a", "fail"))
+    p.append(gnode(556, 96, 100, 34, "audit row", "X7.a", "gate"))
+    p.append(arrow(380, 106, 410, 76, "approved"))
+    p.append(arrow(380, 124, 410, 148, "unresolved"))
+    p.append(arrow(512, 76, 554, 106))
+    p.append(arrow(512, 148, 554, 124))
+    p.append("</svg>")
+    return "".join(p)
+
+
+def graph_brief():
+    p = [f'<svg viewBox="0 0 716 176" width="100%">{DEFS}']
+    p.append(gnode(4, 66, 92, 34, "account|context", "R14", "io"))
+    rows = [("challenges", "R14.1", 4), ("three questions", "R14.2", 44),
+            ("two upsells", "R14.3", 84), ("differentiation", "R14.4", 124)]
+    for t, r, yy in rows:
+        p.append(gnode(146, yy, 130, 30, t, r, "step"))
+        p.append(arrow(96, 83, 144, yy + 15))
+        p.append(arrow(276, yy + 15, 330, 83))
+    p.append(gnode(332, 66, 116, 34, "assemble under|one minute", "R14.5", "gate"))
+    p.append(gnode(494, 66, 110, 34, "brief to the|Plan tab", "R14", "out"))
+    p.append(arrow(448, 83, 492, 83))
+    p.append("</svg>")
+    return "".join(p)
+
+
+def dataflow():
+    """System level data flows. Direction and posture are the point."""
+    p = [f'<svg viewBox="0 0 716 268" width="100%">{DEFS}']
+    p.append('<rect x="2" y="2" width="150" height="264" rx="5" fill="#f6f7f9" stroke="#dfe2e8"/>')
+    p.append('<text x="77" y="16" text-anchor="middle" font-family="Helvetica,Arial" '
+             'font-size="7" fill="#6b7280">BETA SYSTEMS OF RECORD</text>')
+    p.append('<rect x="560" y="2" width="154" height="264" rx="5" fill="#f6f7f9" stroke="#dfe2e8"/>')
+    p.append('<text x="637" y="16" text-anchor="middle" font-family="Helvetica,Arial" '
+             'font-size="7" fill="#6b7280">MICROSOFT 365, DELEGATED</text>')
+    srcs = [("SAP", "R19.1", 24), ("ProClient", "R6.2 R15.1", 68),
+            ("Power BI", "R17.1", 112), ("client book|files", "X2.a", 156),
+            ("COFAQ and|the registry", "R3.5", 204)]
+    for t, r, yy in srcs:
+        p.append(gnode(12, yy, 130, 36, t, r, "io"))
+    p.append(gnode(186, 92, 108, 52, "adapters|read only", "X5.a", "step"))
+    for _, _, yy in srcs:
+        p.append(arrow(142, yy + 18, 184, 118))
+    p.append(gnode(330, 92, 96, 52, "BFF|planner", "R2.4", "step"))
+    p.append(arrow(294, 118, 328, 118))
+    p.append(gnode(330, 12, 96, 40, "reasoning|graphs", "R4 R7 R14", "step"))
+    p.append(arrow(378, 92, 378, 54, "context"))
+    p.append(arrow(390, 54, 390, 90, "note, action"))
+    p.append(gnode(330, 186, 96, 40, "OSRM|self hosted", "R2.2", "step"))
+    p.append(arrow(378, 144, 378, 184, "geo"))
+    p.append(gnode(462, 92, 84, 52, "approval|and audit", "R5.2.a X7.a", "gate"))
+    p.append(arrow(426, 118, 460, 118))
+    outs = [("Outlook|calendar", "R10.2.a", 24), ("mail drafts", "R5.1.a", 76),
+            ("tasks and|appointments", "R9.2 R10.1.a", 124), ("SharePoint|notes", "R4.7.a", 180)]
+    for t, r, yy in outs:
+        p.append(gnode(570, yy, 134, 40, t, r, "out"))
+        p.append(arrow(546, 118, 568, yy + 20))
+    p.append(arrow(570, 44, 548, 108, "deltas back", dashed=True))
+    p.append(gnode(570, 226, 134, 34, "customer service|via n8n", "R7.3", "out"))
+    p.append(arrow(546, 130, 568, 240, "approved memo"))
+    p.append(arrow(426, 130, 460, 130))
+    p.append('<defs><marker id="ahr" markerWidth="7" markerHeight="7" refX="6.5" refY="2.6" '
+             'orient="auto"><path d="M0,0 L6,2.6 L0,5.2 z" fill="#8c3b32"/></marker></defs>')
+    p.append('<path d="M 330 104 Q 236 40 146 78" fill="none" stroke="#8c3b32" stroke-width="1.3" '
+             'stroke-dasharray="4 3" marker-end="url(#ahr)"/>')
+    p.append('<text x="238" y="52" text-anchor="middle" font-family="Helvetica,Arial" '
+             'font-size="6.2" fill="#8c3b32">write back, only once the connector is accepted</text>')
+    p.append("</svg>")
+    return "".join(p)
 
 
 # ---------------------------------------------------------------- document
@@ -651,6 +804,59 @@ ApprovalId and AuditRow. The visit note is the one with a hard contract: it is e
 ProClient field order, closed by a relance carrying a channel and a delay, and <b>every populated
 field carries provenance back to the adapter row it came from</b>. That single field is what turns
 the grounding rule from a promise into a mechanical test.</p>
+
+<h3>Data flows</h3>
+<p>Direction and posture are the whole point of this picture. Everything on the left is read, the one
+write back is dashed and gated on acceptance, and everything on the right is written inside the
+representative's own delegated scope rather than by a service account.</p>
+<div class="gviz">""" + dataflow() + """</div>
+<table>
+  <tr><th style="width:7mm">#</th><th style="width:34mm">Source to target</th><th>Payload</th>
+      <th style="width:26mm">Posture</th><th style="width:24mm">Classification</th>
+      <th style="width:16mm">Node</th></tr>
+  <tr><td class="n">1</td><td>ProClient to adapter</td><td>Accounts, contacts, history, order state</td>
+      <td>Read</td><td>Commercial, professional contact</td><td>R6.2</td></tr>
+  <tr><td class="n">2</td><td>BFF to ProClient</td><td>The visit note in the locked field order</td>
+      <td><b>Write, only once the connector is accepted, and only behind an approval</b></td>
+      <td>Commercial</td><td>R15.1</td></tr>
+  <tr><td class="n">3</td><td>Power BI to adapter</td><td>Sales extracts by product, client, family, zone</td>
+      <td>Read only, a write throws</td><td>Commercial</td><td>R17.1</td></tr>
+  <tr><td class="n">4</td><td>SAP to adapter</td><td>Product master data and orders</td>
+      <td>Read, by API or structured extract</td><td>Commercial</td><td>R19.1</td></tr>
+  <tr><td class="n">5</td><td>Client book files to adapter</td><td>Class book: account, class, sector, geocode</td>
+      <td>Read, phase zero and after</td><td>Commercial</td><td>X2.a</td></tr>
+  <tr><td class="n">6</td><td>COFAQ and the national registry to the prospection engine</td>
+      <td>Points of sale, activity codes, geocodes</td><td>Read, deduplicated against the book</td>
+      <td><b>Professional entity data only</b></td><td>R3.5</td></tr>
+  <tr><td class="n">7</td><td>Device to BFF</td><td>Visit audio, then the transcript</td>
+      <td>Write, queued when offline and replay safe</td>
+      <td>Audio transient, deleted after transcription</td><td>R4.1.a X4.b</td></tr>
+  <tr><td class="n">8</td><td>BFF to the reasoning graphs</td><td>Transcript plus account context</td>
+      <td>Internal, no credential crosses</td><td>Commercial</td><td>R4 R7 R14</td></tr>
+  <tr><td class="n">9</td><td>BFF to OSRM</td><td>Geocodes of the day's stops</td>
+      <td>Read, self hosted inside the boundary</td><td>Commercial</td><td>R2.2</td></tr>
+  <tr><td class="n">10</td><td>BFF to Microsoft Graph</td><td>Calendar events, tasks, appointments, mail drafts</td>
+      <td>Write, delegated to the representative. <b>No send scope requested</b></td>
+      <td>Personal, own mailbox scope</td><td>R5.1.a R9.2 R10.1.a</td></tr>
+  <tr><td class="n">11</td><td>Microsoft Graph to BFF</td><td>Calendar deltas made in Outlook</td>
+      <td>Read, reconciled back into the plan</td><td>Personal</td><td>R10.2.a</td></tr>
+  <tr><td class="n">12</td><td>BFF to SharePoint</td><td>The note, until the connector exists</td>
+      <td>Write</td><td>Commercial</td><td>R4.7.a</td></tr>
+  <tr><td class="n">13</td><td>n8n to customer service</td><td>The approved memo</td>
+      <td>Outbound, refused without a bound approval</td><td>Commercial</td><td>R7.3</td></tr>
+  <tr><td class="n">14</td><td>Reasoning to the inference endpoint</td><td>Prompt and context</td>
+      <td>Read and write, European resident, metered per subsidiary</td><td>Commercial</td>
+      <td>R29.1</td></tr>
+  <tr><td class="n">15</td><td>Every store to an export</td><td>All data in open formats</td>
+      <td>Read, on demand and at contract end</td><td>All</td><td>R26.1</td></tr>
+</table>
+<div class="seam"><div class="t">What the flow table settles</div>
+  Flow 2 is the only write into a Beta system of record, and it is dashed in the picture because it
+  does not exist until the connector passes acceptance. Flow 10 is the only write into personal data,
+  and it is delegated, which is why no service account and no send permission appear anywhere in the
+  diagram. Flow 6 carries professional entity data only, which is what keeps the prospection engine out
+  of the harder end of the impact assessment. Flow 7 is the only transient store, and audio is deleted
+  once the transcript exists.</div>
 <h3>Data protection</h3>
 <p>Professional entity data only in the prospection engine. Audio retained until transcription
 completes and then deleted; transcripts and notes persist. Encryption in transit and at rest.
@@ -660,6 +866,47 @@ agreed register, which is the register itself acting as a control rather than a 
 <h3>Application architecture</h3>
 <p class="mono">PWA (React, Vite) &rarr; BFF (Node, Fastify) &rarr; reasoning service (LangGraph)
 &nbsp;&nbsp;&nbsp; BFF &rarr; n8n (execution, holds the sending credentials)</p>
+
+<h3>The technical solution: the reasoning graphs</h3>
+<p>The reasoning layer is three LangGraphs, not three prompts. Each box carries the requirement node
+and the function that implements it, so the picture is traceable to the gate rather than decorative: a
+box with no node under it would be a box nobody could build.</p>
+
+<div class="gviz"><div class="gt">graph.debrief &nbsp;<span>the spoken visit becomes a CRM note</span></div>
+""" + graph_debrief() + """
+<p class="gc">Transcription streams, extraction emits the locked ProClient field order, spoken product
+references resolve against the catalogue and account fields are grounded on the client book.
+<b>verify is the node that earns the engagement</b>: it re reads every populated field against the
+adapter payload and sends the run back to extraction when a claim has no source, twice, then emits the
+note with the gap stated plainly rather than guessed. The French draft is checked for the copy rule
+before it becomes a mailbox draft, and nothing leaves without the approval. The note lands in
+SharePoint today and in ProClient once the connector passes acceptance, which is the same graph with a
+different terminal rather than a different graph.</p></div>
+
+<div class="gviz"><div class="gt">graph.action &nbsp;<span>a spoken request becomes an approved action</span></div>
+""" + graph_action() + """
+<p class="gc">Classification routes to one of six handlers and there is no seventh path: an utterance
+matching nothing becomes a follow up task, so a request never dies quietly. Order status passes the no
+commitment guard before it is spoken, which is how the prohibition on price, stock and delivery
+promises becomes a code path rather than a line in a prompt. <b>Every branch converges on the same
+approval node</b>, and n8n refuses a payload whose approval identifier does not bind to the payload
+hash, so a tampered action cannot ride a valid approval. The audit row closes the turn with actor,
+action, approval and payload hash.</p></div>
+
+<div class="gviz"><div class="gt">graph.brief &nbsp;<span>the pre visit brief, fanned out and time boxed</span></div>
+""" + graph_brief() + """
+<p class="gc">Reinstated by proposal slide 7. Four independent generations fan out from the account
+context and fan back in, which is what makes the one minute promise achievable: they run concurrently
+rather than in sequence. <b>The assembly node is a gate, not a formatter.</b> It refuses a brief that
+took longer than the budget rather than shipping it late, and it enforces the shape the proposal sold,
+exactly three discovery questions and exactly two upsell paths. A slide claim became a constraint the
+build cannot quietly miss.</p></div>
+
+<div class="gate"><div class="t">Why these are graphs and not chained calls</div>
+  A chain has nowhere to put a verification that can send the run backwards, no bounded retry, and
+  nowhere to resume from when a connection drops mid visit. All three checkpoint, so a debrief
+  interrupted by a coverage hole resumes rather than restarts, and the verification is a real edge back
+  into extraction rather than an if statement after the fact.</div>
 <div class="grid2">
   <div class="box"><div class="t">The credential boundary, stated as an application rule</div>
     <p>The browser holds nothing. The reasoning service decides nothing that touches the outside world.
