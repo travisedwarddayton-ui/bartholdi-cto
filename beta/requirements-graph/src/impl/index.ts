@@ -456,13 +456,30 @@ export function groundAccountFields(note: VisitNote, book: Account[]): VisitNote
   return { ...note, provenance: { ...note.provenance, compte: `book:${acct.id}` } };
 }
 
-export function assertReadOnly(op: "read" | "write"): void {
-  if (op === "write") throw new Error("phase one is read only toward ProClient");
+/**
+ * P8 and P11 make the write back connector the decisive first workstream, so
+ * read only is no longer absolute: it holds until the connector is accepted.
+ */
+export type ConnectorState = "unbuilt" | "in-acceptance" | "accepted";
+
+export function assertReadOnly(op: "read" | "write", connector: ConnectorState = "unbuilt"): void {
+  if (op === "write" && connector !== "accepted") {
+    throw new Error(`ProClient is read only until the write back connector is accepted (state: ${connector})`);
+  }
 }
 
 export function fetchOrders(repId: string, all: { repId: string; id: string; state: string }[]) {
   assertReadOnly("read");
   return all.filter((o) => o.repId === repId);
+}
+
+/** P8: the note lands in the CRM without retyping, and only behind an approval. */
+export function writeNote(note: VisitNote, approvalId: ApprovalId, connector: ConnectorState) {
+  assertReadOnly("write", connector);
+  if (!approvalId || !approvals.has(approvalId)) {
+    throw new Error("a CRM write without a valid approval is not permitted");
+  }
+  return { id: `proclient:${sha(note).slice(0, 12)}`, store: "proclient" as const };
 }
 
 export function resolveReferences(spoken: string[], catalogue: Record<string, string>) {
@@ -554,6 +571,218 @@ export function assertConcurrency(target: number, harness: number): void {
   }
 }
 
+
+
+// ============================================ reinstated by the proposal ===
+// P6 Catalogue space, P7 competitor equivalences and the pre visit brief.
+
+/** P6 states fifty seven product families. The deck is truth, so it is pinned. */
+export const PRODUCT_FAMILIES = 57;
+/** P4 states about sixteen thousand references. */
+export const CATALOGUE_REFERENCES = 16000;
+
+export interface Promo { ref: string; from: string; to: string }
+export interface CatalogueRef { ref: string; family: string; designation: string }
+
+export function activePromotions(today: Date, promos: Promo[]): Promo[] {
+  const d = today.toISOString().slice(0, 10);
+  return promos.filter((p) => p.from <= d && d <= p.to);
+}
+
+export function filterByFamily(family: string, refs: CatalogueRef[]): CatalogueRef[] {
+  if (!family.trim()) throw new Error("a family filter may not be blank");
+  return refs.filter((r) => r.family === family);
+}
+
+export type Brand = "Facom" | "USAG" | "Wurth" | "Gedore" | "Wera" | "KS Tools" | "Stanley" | "Hazet";
+export interface Equivalence { competitorRef: string; brand: Brand; betaRef: string; confidence: number }
+
+const EQUIVALENCES: Equivalence[] = [
+  { competitorRef: "J.161", brand: "Facom", betaRef: "606/12", confidence: 0.95 },
+  { competitorRef: "285/12", brand: "USAG", betaRef: "606/12", confidence: 0.9 },
+];
+/** P7 records the Wera gap across roughly half the Beta range as a commercial opportunity. */
+const KNOWN_GAPS: Record<string, string[]> = { Wera: ["tournevis isole", "cliquet compact"] };
+
+export function findEquivalent(competitorRef: string, brand: Brand): Equivalence | null {
+  return EQUIVALENCES.find((e) => e.competitorRef === competitorRef && e.brand === brand) ?? null;
+}
+
+export function coverageReport(brand: Brand): { covered: number; total: number; gaps: string[] } {
+  const gaps = KNOWN_GAPS[brand] ?? [];
+  const covered = EQUIVALENCES.filter((e) => e.brand === brand).length;
+  return { covered, total: covered + gaps.length, gaps };
+}
+
+export interface BriefParts {
+  challenges: string[]; questions: string[]; upsells: string[]; angle: string;
+}
+export interface Brief extends BriefParts { elapsedMs: number }
+
+export function probableChallenges(account: Account, history: { klass: ClientClass }[]): string[] {
+  const out = ["pression prix des marques asiatiques"];
+  if (account.visitsYtd === 0) out.push("compte sans visite cette annee");
+  if (history.length === 0) out.push("aucun historique exploitable");
+  return out;
+}
+
+/** P7: three high impact discovery questions, no more and no fewer. */
+export function discoveryQuestions(account: Account): string[] {
+  return [
+    `Quelles gammes ${account.name} renouvelle cette annee`,
+    "Quel concurrent est installe sur l atelier",
+    "Quel volume passe aujourd hui par le portail",
+  ];
+}
+
+/** P7: two concrete upsell paths for the customer trade. */
+export function upsellPaths(account: Account, sales: { family: string; amount: number }[]): string[] {
+  const bought = new Set(sales.map((s) => s.family));
+  const candidates = ["equipement de protection", "mobilier d atelier", "controle du couple"];
+  return candidates.filter((c) => !bought.has(c)).slice(0, 2);
+}
+
+export function differentiationAngle(installedCompetitor: Brand): string {
+  if (installedCompetitor === "Facom") {
+    return "Facom appartient a un groupe americain depuis plus de quinze ans, Beta reste europeenne et familiale";
+  }
+  return "fabrication europeenne et continuite de gamme sur la duree";
+}
+
+/** P7: the brief is delivered in under one minute. The budget is asserted, not hoped. */
+export function assembleBrief(parts: BriefParts, budgetMs: number, elapsedMs: number): Brief {
+  if (elapsedMs > budgetMs) {
+    throw new Error(`brief took ${elapsedMs} ms against a ${budgetMs} ms budget`);
+  }
+  if (parts.questions.length !== 3) throw new Error("P7 asks for exactly three discovery questions");
+  if (parts.upsells.length !== 2) throw new Error("P7 asks for exactly two upsell paths");
+  return { ...parts, elapsedMs };
+}
+
+// =================================================== the rest of the estate
+
+export function requireMfa(claims: Record<string, string>): void {
+  const amr = claims["amr"] ?? "";
+  if (!amr.includes("mfa")) throw new Error("P9 requires single sign on with multi factor authentication");
+}
+
+export function fetchExtract(name: string, mode: "read" | "write"): { name: string; rows: number } {
+  if (mode === "write") throw new Error("Power BI extracts are read only");
+  return { name, rows: 0 };
+}
+
+export function fetchMasterData(kind: "product" | "order", via: "api" | "extract") {
+  if (via !== "api" && via !== "extract") throw new Error("P8 scopes SAP access to API or structured extract");
+  return { kind, via, rows: [] as unknown[] };
+}
+
+export function fallbackToSharePoint(note: VisitNote, reason: string) {
+  if (!reason.trim()) throw new Error("a fallback must record why the connector was not used");
+  return { id: `sp:${sha(note).slice(0, 12)}`, store: "sharepoint" as const, reason };
+}
+
+// ================================================ security and compliance
+
+export function assertEncryption(channel: { tls: boolean; atRest: boolean }): void {
+  if (!channel.tls) throw new Error("P9 requires encryption in transit");
+  if (!channel.atRest) throw new Error("P9 requires encryption at rest");
+}
+
+export function assertEnvironmentSeparation(env: "test" | "prod", dataset: "sample" | "production"): void {
+  if (env === "test" && dataset === "production") {
+    throw new Error("P9 separates test and production; production data may not reach test");
+  }
+}
+
+export function penTestGate(report: { passed: boolean; date: string } | null): void {
+  if (!report) throw new Error("P9 requires an external penetration test before production data access");
+  if (!report.passed) throw new Error("production access is gated on a passed penetration test");
+}
+
+const processingRegister: string[] = [];
+export function dpiaRecord(purpose: string, register: string[] = processingRegister): void {
+  if (!purpose.trim()) throw new Error("a processing purpose is required for the assessment");
+  if (!register.includes(purpose)) {
+    throw new Error(`purpose "${purpose}" is not in the processing register agreed with the DPO`);
+  }
+}
+
+// ============================================================= the basket
+
+/**
+ * The baseline store is injectable rather than a module singleton. The graph
+ * runs sibling leaves concurrently, so a gate that mutated shared state would
+ * pass or fail depending on scheduling. Every metric therefore takes the store
+ * it should read, and a gate can hand it a fresh one.
+ */
+export type BaselineStore = Map<string, number>;
+export const newBaselineStore = (): BaselineStore => new Map();
+
+const baselines: BaselineStore = newBaselineStore();
+
+export function captureBaseline(name: string, value: number, store: BaselineStore = baselines): void {
+  store.set(name, value);
+}
+const requireBaseline = (name: string, store: BaselineStore) => {
+  if (!store.has(name)) {
+    throw new Error(`P12 forbids reporting "${name}" before a baseline was captured`);
+  }
+};
+
+export function qualifiedAppointments(
+  visits: { repId: string; qualified: boolean }[], repId: string, days: number,
+  store: BaselineStore = baselines,
+): number {
+  requireBaseline("qualifiedAppointments", store);
+  if (days <= 0) throw new Error("a rate needs a positive number of days");
+  return visits.filter((v) => v.repId === repId && v.qualified).length / days;
+}
+
+export function netSellingTime(
+  visits: { minutesWithCustomer: number }[], store: BaselineStore = baselines,
+): number {
+  requireBaseline("netSellingTime", store);
+  return visits.reduce((n, v) => n + v.minutesWithCustomer, 0) / 60;
+}
+
+export function adminHoursSaved(before: number, after: number, store: BaselineStore = baselines): number {
+  requireBaseline("adminHoursSaved", store);
+  return before - after;
+}
+
+export function notesWithoutRetyping(
+  notes: { store: string }[], store: BaselineStore = baselines,
+): number {
+  requireBaseline("notesWithoutRetyping", store);
+  if (notes.length === 0) return 0;
+  return notes.filter((n) => n.store === "proclient").length / notes.length;
+}
+
+export function followUpDelay(
+  pairs: { visitAt: string; followUpAt: string }[], store: BaselineStore = baselines,
+): number {
+  requireBaseline("followUpDelay", store);
+  if (pairs.length === 0) return 0;
+  const days = pairs.map((p) =>
+    (Date.parse(p.followUpAt) - Date.parse(p.visitAt)) / 86400000);
+  return days.reduce((a, b) => a + b, 0) / days.length;
+}
+
+// ================================================ reversibility, delivery
+
+export function exportAll(stores: Record<string, unknown[]>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, rows] of Object.entries(stores)) out[`${name}.json`] = JSON.stringify(rows);
+  return out;
+}
+
+export function acceptanceRecord(milestone: string, criteria: { name: string; met: boolean }[]) {
+  if (criteria.length === 0) throw new Error("acceptance against no criteria is not acceptance");
+  const unmet = criteria.filter((c) => !c.met).map((c) => c.name);
+  if (unmet.length) throw new Error(`milestone ${milestone} not accepted, unmet: ${unmet.join(", ")}`);
+  return { milestone, accepted: true, criteria: criteria.length };
+}
+
 // ================================================================= registry
 // The graph resolves module.fn through this map, so correspondence is a real
 // property of the code rather than a claim in a table.
@@ -564,18 +793,29 @@ export const IMPL: Record<string, Record<string, unknown>> = {
   "planner/sequence": { heldKarpOrder },
   "planner/inject": { rankProspects, buildInjectionReason },
   "bff/plan": { generatePlan, recordInjectionOutcome },
-  "bff/auth": { resolveRepFromToken, onBehalfOf },
+  "bff/auth": { resolveRepFromToken, onBehalfOf, requireMfa },
   "bff/graph": { syncCalendar, createMailDraft, createTask, createAppointment },
-  "bff/notes": { persistNote },
+  "bff/notes": { persistNote, fallbackToSharePoint },
   "bff/orders": { portfolioOrderStatus },
   "bff/approvals": { issueApproval, writeAuditRow },
   "graph/debrief": { extractNote, verifyGrounding },
   "graph/action": { routeIntent, buildServiceMemo, assertNoCommitment, fallbackToTask },
   "graph/french": { assertFrenchCopyRule, inferFrenchDueDate },
+  "graph/brief": { probableChallenges, discoveryQuestions, upsellPaths,
+                   differentiationAngle, assembleBrief },
+  "ops/security": { assertEncryption, assertEnvironmentSeparation, penTestGate },
+  "ops/compliance": { dpiaRecord },
+  "ops/metrics": { captureBaseline, newBaselineStore, qualifiedAppointments,
+                   netSellingTime, adminHoursSaved, notesWithoutRetyping, followUpDelay },
+  "ops/reversibility": { exportAll },
+  "ops/delivery": { acceptanceRecord },
   "adapters/registry": { openAdapters },
   "adapters/book": { loadBook, groundAccountFields },
-  "adapters/proclient": { assertReadOnly, fetchOrders },
-  "adapters/catalogue": { resolveReferences },
+  "adapters/proclient": { assertReadOnly, fetchOrders, writeNote },
+  "adapters/catalogue": { resolveReferences, activePromotions, filterByFamily },
+  "adapters/equivalence": { findEquivalent, coverageReport },
+  "adapters/powerbi": { fetchExtract },
+  "adapters/sap": { fetchMasterData },
   "adapters/osrm": { durationMatrix },
   "prospection/engine": { loadProspectUniverse },
   "pwa/plan": { onInjectionDecision, renderDay },

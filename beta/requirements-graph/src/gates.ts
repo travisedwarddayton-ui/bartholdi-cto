@@ -80,10 +80,16 @@ export const GATES: Record<string, Assertion[]> = {
     }},
   ],
   "R6.3.a": [
-    { name: "a write against ProClient throws", clause: "S12.4", run: () => {
-      throws(() => I.assertReadOnly("write"), "a write was permitted in phase one");
+    { name: "a write is refused while the connector is unbuilt", clause: "P8, S12.4", run: () => {
+      throws(() => I.assertReadOnly("write", "unbuilt"), "a write was permitted before the connector");
     }},
-    { name: "a read is allowed", clause: "S12.4", run: () => { I.assertReadOnly("read"); }},
+    { name: "a write is refused while the connector is still in acceptance", clause: "P8, P11", run: () => {
+      throws(() => I.assertReadOnly("write", "in-acceptance"), "a write landed mid acceptance");
+    }},
+    { name: "an accepted connector opens the write path", clause: "P8", run: () => {
+      I.assertReadOnly("write", "accepted");
+    }},
+    { name: "a read is allowed at every connector state", clause: "S12.4", run: () => { I.assertReadOnly("read"); }},
   ],
   "X2.a": [
     { name: "loads only the calling representative's book", clause: "S16.1, S14.1", run: () => {
@@ -537,6 +543,251 @@ export const GATES: Record<string, Assertion[]> = {
         "the page does not name the representative");
     }},
   ],
+
+  // =========================================== reinstated by the proposal ===
+  "R13.1": [
+    { name: "only promotions live today are returned", clause: "P6", run: () => {
+      const promos = [
+        { ref: "a", from: "2026-07-01", to: "2026-07-31" },
+        { ref: "b", from: "2026-01-01", to: "2026-01-31" },
+      ];
+      eq(I.activePromotions(TODAY, promos).map((p) => p.ref), ["a"], "expired promotion returned");
+    }},
+  ],
+  "R13.2": [
+    { name: "the family filter selects only that family", clause: "P6", run: () => {
+      const refs = [
+        { ref: "1", family: "cliquets", designation: "x" },
+        { ref: "2", family: "cles", designation: "y" },
+      ];
+      eq(I.filterByFamily("cliquets", refs).map((r) => r.ref), ["1"], "family filter");
+    }},
+    { name: "a blank family is refused rather than returning everything", clause: "P6", run: () => {
+      throws(() => I.filterByFamily("  ", []), "a blank filter returned the catalogue");
+    }},
+    { name: "the deck's fifty seven families is pinned in code", clause: "P6", run: () => {
+      eq(I.PRODUCT_FAMILIES, 57, "family count drifted from the proposal");
+      eq(I.CATALOGUE_REFERENCES, 16000, "reference count drifted from the proposal");
+    }},
+  ],
+  "R13.3": [
+    { name: "a known competitor reference resolves to a Beta reference", clause: "P7", run: () => {
+      const e = I.findEquivalent("J.161", "Facom");
+      ok(e !== null && e.betaRef === "606/12", "equivalence not found");
+    }},
+    { name: "an unknown reference returns null, never a guess", clause: "P7, S11.6", run: () => {
+      eq(I.findEquivalent("inconnu", "Wera"), null, "an equivalence was invented");
+    }},
+  ],
+  "R13.4": [
+    { name: "coverage is reported with its gaps named", clause: "P7", run: () => {
+      const r = I.coverageReport("Wera");
+      ok(r.gaps.length > 0, "the Wera gap the deck names is not reported");
+      ok(r.total >= r.covered, "coverage arithmetic");
+    }},
+  ],
+
+  "R14.1": [
+    { name: "an account with no visit this year is flagged as a challenge", clause: "P7", run: () => {
+      ok(I.probableChallenges(acct("a", "A", 0), []).some((c) => c.includes("sans visite")),
+        "an unvisited account raised no challenge");
+    }},
+  ],
+  "R14.2": [
+    { name: "exactly three discovery questions, as the deck promises", clause: "P7", run: () => {
+      eq(I.discoveryQuestions(acct("a", "A", 0)).length, 3, "question count");
+    }},
+  ],
+  "R14.3": [
+    { name: "two upsell paths, and never one the customer already buys", clause: "P7", run: () => {
+      const paths = I.upsellPaths(acct("a", "A", 0), [{ family: "equipement de protection", amount: 1 }]);
+      eq(paths.length, 2, "upsell count");
+      ok(!paths.includes("equipement de protection"), "an already bought family was upsold");
+    }},
+  ],
+  "R14.4": [
+    { name: "the Facom angle is the ownership argument the deck makes", clause: "P7, S6.3.2", run: () => {
+      ok(I.differentiationAngle("Facom").includes("americain"), "the sovereignty angle is missing");
+    }},
+  ],
+  "R14.5": [
+    { name: "a brief inside the one minute budget assembles", clause: "P7", run: () => {
+      const parts = { challenges: ["x"], questions: ["a", "b", "c"], upsells: ["u1", "u2"], angle: "z" };
+      eq(I.assembleBrief(parts, 60000, 41000).elapsedMs, 41000, "brief did not assemble");
+    }},
+    { name: "a brief over one minute fails rather than shipping late", clause: "P7", run: () => {
+      const parts = { challenges: ["x"], questions: ["a", "b", "c"], upsells: ["u1", "u2"], angle: "z" };
+      throws(() => I.assembleBrief(parts, 60000, 61000), "a late brief was accepted");
+    }},
+    { name: "the shape the deck promised is enforced, three questions and two paths", clause: "P7", run: () => {
+      throws(() => I.assembleBrief(
+        { challenges: [], questions: ["a", "b"], upsells: ["u1", "u2"], angle: "z" }, 60000, 10),
+        "a brief with two questions was accepted");
+    }},
+  ],
+
+  // ============================== the decisive first workstream, P8 and P11
+  "R15.1": [
+    { name: "a write is refused while the connector is unaccepted", clause: "P8, S12.4", run: () => {
+      const note = I.extractNote("Rencontre X.", { accountId: "a", accountName: "A", today: "d" });
+      const id = I.issueApproval("rep-1", { intent: "task", body: "n", requiresApproval: true });
+      throws(() => I.writeNote(note, id, "in-acceptance"), "a write landed before acceptance");
+    }},
+    { name: "an accepted connector writes, but only behind a real approval", clause: "P8, S11.6", run: () => {
+      const note = I.extractNote("Rencontre X.", { accountId: "a", accountName: "A", today: "d" });
+      const id = I.issueApproval("rep-1", { intent: "task", body: "n2", requiresApproval: true });
+      eq(I.writeNote(note, id, "accepted").store, "proclient", "accepted write");
+      throws(() => I.writeNote(note, "apr:forged", "accepted"), "a forged approval wrote to the CRM");
+    }},
+  ],
+  "R15.2": [
+    { name: "the fallback records why the connector was not used", clause: "P8, P11", run: () => {
+      const note = I.extractNote("Rencontre X.", { accountId: "a", accountName: "A", today: "d" });
+      eq(I.fallbackToSharePoint(note, "connector in acceptance").store, "sharepoint", "fallback store");
+      throws(() => I.fallbackToSharePoint(note, "  "), "an unexplained fallback was accepted");
+    }},
+  ],
+
+  // ================================================= the rest of the estate
+  "R16.1": [
+    { name: "a session without multi factor authentication is refused", clause: "P9", run: () => {
+      throws(() => I.requireMfa({ amr: "pwd" }), "a single factor session was accepted");
+      I.requireMfa({ amr: "pwd,mfa" });
+    }},
+  ],
+  "R17.1": [
+    { name: "Power BI extracts are read only", clause: "P8, P10", run: () => {
+      eq(I.fetchExtract("ventes", "read").name, "ventes", "read");
+      throws(() => I.fetchExtract("ventes", "write"), "a write against Power BI was allowed");
+    }},
+  ],
+  "R19.1": [
+    { name: "SAP is reached by API or structured extract, as scoped in framing", clause: "P8", run: () => {
+      eq(I.fetchMasterData("product", "extract").via, "extract", "extract path");
+      eq(I.fetchMasterData("order", "api").via, "api", "api path");
+    }},
+  ],
+
+  // ================================================ security and compliance
+  "R20.1": [
+    { name: "a channel without transport encryption is refused", clause: "P9", run: () => {
+      throws(() => I.assertEncryption({ tls: false, atRest: true }), "plaintext transport accepted");
+    }},
+    { name: "a store without encryption at rest is refused", clause: "P9", run: () => {
+      throws(() => I.assertEncryption({ tls: true, atRest: false }), "unencrypted storage accepted");
+    }},
+  ],
+  "R21.1": [
+    { name: "production data may not reach a test environment", clause: "P9", run: () => {
+      throws(() => I.assertEnvironmentSeparation("test", "production"),
+        "production data reached test");
+      I.assertEnvironmentSeparation("prod", "production");
+    }},
+  ],
+  "R23.1": [
+    { name: "production access without a penetration test is refused", clause: "P9", run: () => {
+      throws(() => I.penTestGate(null), "production access granted with no test");
+      throws(() => I.penTestGate({ passed: false, date: "2026-08-20" }), "a failed test opened access");
+      I.penTestGate({ passed: true, date: "2026-08-20" });
+    }},
+  ],
+  "R24.1": [
+    { name: "a purpose absent from the register is refused", clause: "P9, P10", run: () => {
+      throws(() => I.dpiaRecord("profilage non declare", ["visite", "relance"]),
+        "an unregistered purpose was processed");
+      I.dpiaRecord("visite", ["visite", "relance"]);
+    }},
+  ],
+
+  // ============================================================ the basket
+  "R25.6": [
+    { name: "an indicator with no baseline cannot be reported", clause: "P12", run: () => {
+      const store = I.newBaselineStore();
+      throws(() => I.followUpDelay([], store), "an indicator reported with no baseline");
+      I.captureBaseline("followUpDelay", 0, store);
+      I.followUpDelay([], store);
+    }},
+    { name: "the store is injectable, so concurrent siblings cannot race", clause: "P12, rule 1", run: () => {
+      const a = I.newBaselineStore(), b = I.newBaselineStore();
+      I.captureBaseline("netSellingTime", 1, a);
+      throws(() => I.netSellingTime([], b), "one gate's baseline leaked into another's store");
+    }},
+  ],
+  "R25.1": [
+    { name: "qualified appointments per representative per day", clause: "P12", run: () => {
+      const store = I.newBaselineStore();
+      I.captureBaseline("qualifiedAppointments", 1.5, store);
+      const visits = [
+        { repId: "rep-1", qualified: true }, { repId: "rep-1", qualified: true },
+        { repId: "rep-2", qualified: true }, { repId: "rep-1", qualified: false },
+      ];
+      eq(I.qualifiedAppointments(visits, "rep-1", 1, store), 2, "rate");
+    }},
+    { name: "a zero day window is refused rather than dividing by zero", clause: "P12", run: () => {
+      const store = I.newBaselineStore();
+      I.captureBaseline("qualifiedAppointments", 1.5, store);
+      throws(() => I.qualifiedAppointments([], "rep-1", 0, store), "divided by a zero window");
+    }},
+  ],
+  "R25.2": [
+    { name: "net selling time is the hours actually in front of the customer", clause: "P12", run: () => {
+      const store = I.newBaselineStore();
+      I.captureBaseline("netSellingTime", 2, store);
+      eq(I.netSellingTime([{ minutesWithCustomer: 90 }, { minutesWithCustomer: 30 }], store), 2, "hours");
+    }},
+  ],
+  "R25.3": [
+    { name: "admin hours saved is measured against the captured baseline", clause: "P12", run: () => {
+      const store = I.newBaselineStore();
+      I.captureBaseline("adminHoursSaved", 10, store);
+      eq(I.adminHoursSaved(10, 6, store), 4, "saving");
+    }},
+  ],
+  "R25.4": [
+    { name: "the share of notes landing in ProClient without retyping", clause: "P12", run: () => {
+      const store = I.newBaselineStore();
+      I.captureBaseline("notesWithoutRetyping", 0, store);
+      eq(I.notesWithoutRetyping([{ store: "proclient" }, { store: "sharepoint" }], store), 0.5, "share");
+    }},
+  ],
+  "R25.5": [
+    { name: "average days between the visit and the follow up", clause: "P12", run: () => {
+      const store = I.newBaselineStore();
+      I.captureBaseline("followUpDelay", 5, store);
+      eq(I.followUpDelay([{ visitAt: "2026-07-01", followUpAt: "2026-07-03" }], store), 2, "delay");
+    }},
+  ],
+
+  // ============================================== reversibility and delivery
+  "R25.7": [
+    { name: "a fresh store starts empty", clause: "derived, rule 1", run: () => {
+      throws(() => I.adminHoursSaved(1, 0, I.newBaselineStore()), "a fresh store already held a baseline");
+    }},
+    { name: "two stores are independent", clause: "derived, rule 3", run: () => {
+      const a = I.newBaselineStore(), b = I.newBaselineStore();
+      I.captureBaseline("adminHoursSaved", 1, a);
+      eq(I.adminHoursSaved(3, 1, a), 2, "store a");
+      throws(() => I.adminHoursSaved(3, 1, b), "store b saw store a's baseline");
+    }},
+  ],
+  "R26.1": [
+    { name: "every store is exported in an open format", clause: "P15", run: () => {
+      const out = I.exportAll({ notes: [{ a: 1 }], plans: [] });
+      ok("notes.json" in out && "plans.json" in out, "a store was not exported");
+      JSON.parse(out["notes.json"]!);
+    }},
+  ],
+  "R28.1": [
+    { name: "acceptance against no criteria is refused", clause: "P15", run: () => {
+      throws(() => I.acceptanceRecord("sprint-1", []), "an unqualified sign off was recorded");
+    }},
+    { name: "an unmet criterion blocks acceptance and is named", clause: "P13, P15", run: () => {
+      throws(() => I.acceptanceRecord("sprint-1", [{ name: "connector", met: false }]),
+        "a milestone with an unmet criterion was accepted");
+      eq(I.acceptanceRecord("sprint-1", [{ name: "connector", met: true }]).accepted, true, "accepted");
+    }},
+  ],
+
   "R11.1.a": [
     { name: "a harness proving ten times the acceptance bar passes", clause: "E1, rule 2", run: () => {
       I.assertConcurrency(10, 100);

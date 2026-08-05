@@ -12,9 +12,9 @@ npm run verify        # tree in execution order, findings, coherence, assertions
 npm run dot > t.dot   # graphviz: tree edges solid, execution edges dashed
 ```
 
-Current state: **PASS, coherence 100.0 percent, assertions 89 of 89 at 100.0
-percent.** 84 nodes, 4 levels, 36 parents each with children, 48 leaves each
-resolving to a real callable function, 47 of 47 exports claimed, 48 of 48 leaves
+Current state: **PASS, coherence 100.0 percent, assertions 129 of 129 at 100.0
+percent.** 124 nodes, 4 levels, 49 parents each with children, 75 leaves each
+resolving to a real callable function, 74 of 74 exports claimed, 75 of 75 leaves
 carrying a quality gate, typecheck clean, exit code 0.
 
 ## Two relations, deliberately not the same relation
@@ -56,7 +56,7 @@ A run is coherent when all seven hold, and the gate fails closed otherwise:
 
 ## The quality gates
 
-`src/gates.ts` holds 89 assertions across the 48 leaves. Each one **calls the
+`src/gates.ts` holds 129 assertions across the 75 leaves. Each one **calls the
 function** the node names and checks the behaviour its requirement asks for, and
 each names the clause it is checking, so a red assertion points at a source line
 rather than at a stack trace. The gate runs *inside* the graph node, not beside
@@ -95,9 +95,55 @@ return a shaped result. The invariants that are asserted rather than promised:
 
 | Key | Source | Authority |
 | --- | --- | --- |
-| `E1`..`E4` | Rafael Zamora Riesco, email of 5 Aug 2026 16:13 CEST | **Scope. Supersedes everything.** |
+| `P n` | `Bartholdi_Labs_Beta_France_Proposal_Build_Run_EN_V2.pptx`, slide n. PROP BETA 2026 001, 5 Aug 2026, Yves Cabanac | **The client facing proposal. It is truth: where it and any other source disagree, it wins.** |
+| `E1`..`E4` | Rafael Zamora Riesco, email of 5 Aug 2026 16:13 CEST | Scope, where the proposal is silent |
 | `S n.n` | Complete project specification v2.0 of 3 Aug 2026 | Behaviour, data, constraints |
-| `T:line` | Call transcript of 5 Aug 2026 13:16 to 13:29 CEST | Intent only, superseded by E |
+| `T:line` | Call transcript of 5 Aug 2026 13:16 to 13:29 CEST | Intent only |
+
+## What the proposal changed
+
+The deck landed after the tree was already at 100 percent against the scope
+email, and it is the authority, so the tree absorbed it rather than arguing with
+it. Four structural changes, 40 new nodes, 40 new assertions:
+
+**The Catalogue space came back.** E2 had excluded it; P6 sells it as one of the
+four spaces. `R13` now covers active promotions, filtering across the fifty seven
+product families, and competitor equivalence against Facom, USAG, Wurth, Gedore
+and Wera. `R13.4` asserts the coverage claim honestly: the roughly eighty percent
+on core hand tools is reported with the Wera gaps named, because P7 sells that
+gap as a commercial opportunity rather than hiding it.
+
+**The pre visit brief came back.** E2 had excluded it inside the cockpit; P7
+leads the AI assistant with it. `R14` builds it to the shape the deck promises
+and the gate enforces that shape: **exactly** three discovery questions, **exactly**
+two upsell paths, and a brief that exceeds the one minute budget throws rather
+than shipping late.
+
+**Read only stopped being absolute.** P8 and P11 make the ProClient write back
+connector the decisive first workstream, not a phase two spike. `assertReadOnly`
+now takes a connector state, and the gate proves a write is refused while the
+connector is `unbuilt` or `in-acceptance`, permitted once `accepted`, and even
+then only behind a real approval. `R15.2` holds the documented SharePoint
+fallback so the pilot date is never hostage, and refuses a fallback that does not
+record why the connector was not used.
+
+**The prospect universe stopped being a guess.** It was the one derivation only
+node I had flagged as unpriceable. P6 sources it directly: on route prospect
+injection from COFAQ data and the business registry. `R3.5` now carries a `P6`
+key and the open question is closed.
+
+The deck also added the estate and the assurance work that was nowhere in the
+scope email: Entra ID with MFA, Power BI extracts, the SAP master data interface,
+encryption in transit and at rest, test and production separation, an external
+penetration test gating production access, the DPIA with the Beta DPO, the five
+indicator basket with its baseline rule, open format reversibility, and formal
+acceptance per milestone. All are now nodes with gates. `R25.6` is the one worth
+reading: **P12 says every indicator is baselined before the pilot, so reporting
+one with no baseline throws.**
+
+The deck's own numbers are pinned in code. `PRODUCT_FAMILIES = 57` and
+`CATALOGUE_REFERENCES = 16000` are asserted by `R13.2`, so if the specification's
+figures ever drift back in, the gate goes red.
 
 77 of 84 nodes carry a source key. The other 7 carry a written derivation and are
 reported as warnings every run, because a requirement that rests only on my

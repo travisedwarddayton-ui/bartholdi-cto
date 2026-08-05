@@ -24,10 +24,22 @@
  * export is claimed by at least one leaf, every parent has children, and every
  * node carries evidence or a written derivation.
  *
- * Evidence keys
- *   E1..E4  Rafael Zamora Riesco, email of 5 Aug 2026 16:13 CEST. SCOPE.
- *   S n.n   Complete project specification v2.0 of 3 Aug 2026. BEHAVIOUR.
+ * Evidence keys, in order of authority
+ *   P n     Bartholdi_Labs_Beta_France_Proposal_Build_Run_EN_V2.pptx, slide n.
+ *           PROP BETA 2026 001, 5 Aug 2026, Yves Cabanac. THE CLIENT FACING
+ *           PROPOSAL. It is truth: where it and any other source disagree, it
+ *           wins, and the other source is corrected rather than reconciled.
+ *   E1..E4  Rafael Zamora Riesco, email of 5 Aug 2026 16:13 CEST. Scope, where
+ *           the proposal is silent.
+ *   S n.n   Complete project specification v2.0 of 3 Aug 2026. Behaviour.
  *   T:line  Call transcript of 5 Aug 2026 13:16 to 13:29 CEST. Intent only.
+ *
+ * The proposal reinstated two things E2 had excluded, the Catalogue space and
+ * the pre visit brief, made the ProClient write back connector the decisive
+ * first workstream rather than a phase two spike, and sourced the prospect
+ * universe that was previously derivation only. Those changes are carried
+ * below with P keys, and EXCLUDED is reduced to what the proposal still
+ * excludes from the base package.
  */
 
 export type Phase = "boot" | "morning" | "visit" | "followup" | "cross";
@@ -93,10 +105,10 @@ export const NODES: TreeNode[] = [
   F("X5.a", "Open the adapter set in sample or live mode", "boot", "X5",
     "adapters/registry", "openAdapters", "T8-security", ["S11.5"]),
 
-  R("R6.3", "Read only toward ProClient and BI in phase one", "boot", "P.boot",
-    ["S12.4"], ["X5"]),
-  F("R6.3.a", "Refuse any write attempt against ProClient", "boot", "R6.3",
-    "adapters/proclient", "assertReadOnly", "T8-security", ["S12.4"]),
+  R("R6.3", "Read only toward ProClient until the write back connector passes acceptance", "boot", "P.boot",
+    ["P8", "P11", "S12.4"], ["X5"]),
+  F("R6.3.a", "Refuse a write while the connector is unaccepted, allow it once it is", "boot", "R6.3",
+    "adapters/proclient", "assertReadOnly", "T8-security", ["P8", "S12.4"]),
 
   R("X2", "Ingest and normalise the client book and sales extracts", "boot", "P.boot",
     ["S16.1"], ["X5"],
@@ -135,9 +147,8 @@ export const NODES: TreeNode[] = [
 
   R("R3", "Injection: convert free capacity into qualified prospect visits", "morning", "P.morning",
     ["E1", "S6.1.4"], ["R2"]),
-  F("R3.5", "Load the prospect universe, geocoded and deduplicated against the book", "morning", "R3",
-    "prospection/engine", "loadProspectUniverse", "T4-planning", ["S9.2", "S9.3"],
-    "E1 requires injection; E2 neither includes nor excludes the engine that produces the universe. Injection without it is not implementable. OPEN with Rafael before the line is priced."),
+  F("R3.5", "Load the prospect universe from COFAQ and the business registry, deduplicated against the book", "morning", "R3",
+    "prospection/engine", "loadProspectUniverse", "T4-planning", ["P6", "S9.2", "S9.3"]),
   F("R3.1", "Rank prospects by segment priority and distance to the active route", "morning", "R3",
     "planner/inject", "rankProspects", "T4-planning", ["E1", "S6.1.4"]),
   F("R3.2", "Attach the reason to each injection: segment, distance, known signal", "morning", "R3",
@@ -290,17 +301,136 @@ export const NODES: TreeNode[] = [
   F("X6.a", "Render the one page onboarding sheet", "cross", "X6",
     "ops/onboarding", "renderOnePager", "T7-load", ["S19.5"]),
 
+
+  // ============================================ reinstated by the proposal ===
+  // P6 sells the Catalogue space and P7 leads the assistant with the pre visit
+  // brief. E2 had excluded both. The proposal is truth, so both are base scope.
+
+  R("R13", "Catalogue space: promotions, families, competitor equivalences", "visit", "P.visit",
+    ["P5", "P6", "P7"], ["R4.1"]),
+  F("R13.1", "Active promotions, the first of the two catalogue entries", "visit", "R13",
+    "adapters/catalogue", "activePromotions", "T3-grounding", ["P6"]),
+  F("R13.2", "Full catalogue filtered across the fifty seven product families", "visit", "R13",
+    "adapters/catalogue", "filterByFamily", "T3-grounding", ["P6"]),
+  F("R13.3", "Competitor equivalence against Facom, USAG, Wurth, Gedore and Wera", "visit", "R13",
+    "adapters/equivalence", "findEquivalent", "T3-grounding", ["P7"]),
+  F("R13.4", "Coverage stated honestly: about eighty percent on core hand tools, gaps named", "visit", "R13",
+    "adapters/equivalence", "coverageReport", "T3-grounding", ["P7"]),
+
+  R("R14", "Pre visit brief, delivered in under one minute", "morning", "P.morning",
+    ["P7"], ["R2"]),
+  F("R14.1", "Probable customer challenges for this account", "morning", "R14",
+    "graph/brief", "probableChallenges", "T3-grounding", ["P7"]),
+  F("R14.2", "Three high impact discovery questions", "morning", "R14",
+    "graph/brief", "discoveryQuestions", "T3-grounding", ["P7"]),
+  F("R14.3", "Two concrete upsell paths for the customer's trade", "morning", "R14",
+    "graph/brief", "upsellPaths", "T3-grounding", ["P7"]),
+  F("R14.4", "One differentiation angle against the installed competitor", "morning", "R14",
+    "graph/brief", "differentiationAngle", "T3-grounding", ["P7"]),
+  F("R14.5", "Assemble the brief and hold the one minute budget", "morning", "R14",
+    "graph/brief", "assembleBrief", "T3-grounding", ["P7"]),
+
+  // ================================ the decisive first workstream, P8 and P11
+
+  R("R15", "ProClient write back so no field note is ever retyped", "followup", "P.followup",
+    ["P5", "P8", "P11"], ["R6.3", "X7"]),
+  F("R15.1", "Write the accepted note back into ProClient behind the approval gate", "followup", "R15",
+    "adapters/proclient", "writeNote", "T1-approval", ["P8"]),
+  F("R15.2", "Documented SharePoint fallback so the pilot date is never hostage", "followup", "R15",
+    "bff/notes", "fallbackToSharePoint", "T2-contract", ["P8", "P11"]),
+
+  // ============================================ the rest of the Beta estate
+
+  R("R16", "Entra ID single sign on with multi factor authentication", "boot", "P.boot",
+    ["P8", "P9"], ["X1"]),
+  F("R16.1", "Refuse a session that did not satisfy multi factor authentication", "boot", "R16",
+    "bff/auth", "requireMfa", "T8-security", ["P9"]),
+
+  R("R17", "Power BI extracts for management analytics", "boot", "P.boot",
+    ["P8", "P10"], ["X5"]),
+  F("R17.1", "Read the agreed Power BI extract, read only", "boot", "R17",
+    "adapters/powerbi", "fetchExtract", "T8-security", ["P8", "P10"]),
+
+  R("R19", "SAP interface for product master data and orders", "boot", "P.boot",
+    ["P8"], ["X5"]),
+  F("R19.1", "Fetch master data by API or structured extract, scoped in framing", "boot", "R19",
+    "adapters/sap", "fetchMasterData", "T3-grounding", ["P8"]),
+
+  // ===================================== security and compliance, P9 and P10
+
+  R("R20", "Encryption in transit and at rest", "cross", "P.cross",
+    ["P9"], ["X1"]),
+  F("R20.1", "Refuse any channel or store that is not encrypted", "cross", "R20",
+    "ops/security", "assertEncryption", "T8-security", ["P9"]),
+
+  R("R21", "Separated test and production environments", "cross", "P.cross",
+    ["P9"], ["R20"]),
+  F("R21.1", "Refuse production data reaching a test environment", "cross", "R21",
+    "ops/security", "assertEnvironmentSeparation", "T8-security", ["P9"]),
+
+  R("R23", "External penetration test before production data access", "cross", "P.cross",
+    ["P9"], ["R21"]),
+  F("R23.1", "Gate production access on a passed penetration test", "cross", "R23",
+    "ops/security", "penTestGate", "T8-security", ["P9"]),
+
+  R("R24", "Data protection impact assessment run with the Beta DPO", "cross", "P.cross",
+    ["P9", "P10", "P16"], ["R23"]),
+  F("R24.1", "Record the assessment and refuse processing that is not registered", "cross", "R24",
+    "ops/compliance", "dpiaRecord", "T8-security", ["P9", "P10"]),
+
+  // ==================================================== the KPI basket, P12
+
+  R("R25", "The indicator basket, baselined before the pilot and tracked weekly", "cross", "P.cross",
+    ["P12"], ["R24"]),
+  F("R25.1", "Qualified appointments per representative per day", "cross", "R25",
+    "ops/metrics", "qualifiedAppointments", "T7-load", ["P12"]),
+  F("R25.2", "Net selling time, hours actually in front of the customer", "cross", "R25",
+    "ops/metrics", "netSellingTime", "T7-load", ["P12"]),
+  F("R25.3", "Administrative hours saved per representative per week", "cross", "R25",
+    "ops/metrics", "adminHoursSaved", "T7-load", ["P12"]),
+  F("R25.4", "Share of visit notes landing in ProClient without retyping", "cross", "R25",
+    "ops/metrics", "notesWithoutRetyping", "T7-load", ["P12"]),
+  F("R25.5", "Average days between the visit and the customer follow up", "cross", "R25",
+    "ops/metrics", "followUpDelay", "T7-load", ["P12"]),
+  F("R25.6", "Refuse to report an indicator with no baseline captured before the pilot", "cross", "R25",
+    "ops/metrics", "captureBaseline", "T7-load", ["P12"]),
+  F("R25.7", "An injectable baseline store, so concurrent measurement cannot race", "cross", "R25",
+    "ops/metrics", "newBaselineStore", "T7-load", [],
+    "The graph runs sibling leaves concurrently and P12 requires a baseline before any report. A module singleton would make a report pass or fail on scheduling, so the store is injected."),
+
+  // ============================================== reversibility and delivery
+
+  R("R26", "Reversibility: data returned in open formats at contract end", "cross", "P.cross",
+    ["P9", "P15"], ["R25"]),
+  F("R26.1", "Export every store in an open format with no proprietary residue", "cross", "R26",
+    "ops/reversibility", "exportAll", "T8-security", ["P15"]),
+
+  R("R28", "Formal acceptance closes each milestone", "cross", "P.cross",
+    ["P5", "P13", "P15"], ["R26"]),
+  F("R28.1", "Record acceptance against named criteria, refuse an unqualified sign off", "cross", "R28",
+    "ops/delivery", "acceptanceRecord", "T7-load", ["P15"]),
+
   R("R11.1", "Ten users in version one", "cross", "P.cross",
-    ["E1"], ["X6", "X7"]),
+    ["E1"], ["X6", "R28"]),
   F("R11.1.a", "Assert concurrency: acceptance at ten, harness at one hundred", "cross", "R11.1",
     "ops/sizing", "assertConcurrency", "T7-load", ["E1"]),
 ];
 
-/** Scope exclusions. A module serving one of these fails the gate. */
+/**
+ * Scope exclusions, restated against the proposal. A module serving one of
+ * these fails the gate.
+ *
+ * The catalogue and the pre visit brief are NO LONGER excluded: P6 sells the
+ * Catalogue space and P7 leads the assistant with the brief. The cockpit
+ * dashboard is not sold in the base package either, but its two field facing
+ * outputs, the brief and the equivalences, are, so only the manager dashboard
+ * itself stays out. Inbound capture is a priced OPTION on P14, not base scope,
+ * so it stays out of the base tree and is built on its branch.
+ */
 export const EXCLUDED = [
-  { area: "catalogue-ui", evidence: "E2", note: "Lookup and search surface is out. The catalogue ADAPTER stays, because R4.5 needs it." },
-  { area: "cockpit", evidence: "E2", note: "Dashboard, alerts and pre visit briefs are out. R1.4 still computes compliance and stores it." },
-  { area: "inbound-capture", evidence: "E2", note: "Voice receptionist is out. Nothing in V1 depends on it." },
+  { area: "cockpit-dashboard", evidence: "P13, P14", note: "The manager dashboard is not in the base Build package. The brief and the equivalences it would have fed ARE, under R14 and R13." },
+  { area: "inbound-capture", evidence: "P14", note: "Voice receptionist is a priced option, activated after telecom provisioning and DPO validation. Not base scope." },
+  { area: "sap-realtime", evidence: "P14", note: "Live SAP interface for stock and order tracking is a priced option. The master data interface, R19, is base scope." },
 ] as const;
 
 // ---------------------------------------------------------------- helpers ---

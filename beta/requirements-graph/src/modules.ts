@@ -95,6 +95,7 @@ export const MODULES: ModuleSpec[] = [
     exports: {
       resolveRepFromToken: "(req: FastifyRequest) => RepIdentity",
       onBehalfOf: "(userToken: string, scope: GraphScope) => string",
+      requireMfa: "(claims: Record<string,string>) => void",
     },
   },
   {
@@ -123,7 +124,8 @@ export const MODULES: ModuleSpec[] = [
     layer: "bff",
     path: "services/bff/src/notes/notes.service.ts",
     exports: {
-      persistNote: "(repId: string, note: VisitNote) => Promise<NoteRef>",
+      persistNote: "(repId: string, note: VisitNote) => NoteRef",
+      fallbackToSharePoint: "(note: VisitNote, reason: string) => NoteRef",
     },
   },
   {
@@ -166,6 +168,18 @@ export const MODULES: ModuleSpec[] = [
     },
   },
   {
+    id: "graph/brief",
+    layer: "graph",
+    path: "services/reasoning/src/graphs/brief.ts",
+    exports: {
+      probableChallenges: "(account: Account, history: Visit[]) => string[]",
+      discoveryQuestions: "(account: Account) => string[]",
+      upsellPaths: "(account: Account, sales: SalesRow[]) => string[]",
+      differentiationAngle: "(installedCompetitor: Brand) => string",
+      assembleBrief: "(parts: BriefParts, budgetMs: number, elapsedMs: number) => Brief",
+    },
+  },
+  {
     id: "graph/french",
     layer: "graph",
     path: "services/reasoning/src/french/index.ts",
@@ -198,8 +212,9 @@ export const MODULES: ModuleSpec[] = [
     layer: "adapter",
     path: "packages/adapters/src/proclient.ts",
     exports: {
-      assertReadOnly: "() => void",
-      fetchOrders: "(repId: string) => Promise<OrderStatus[]>",
+      assertReadOnly: "(op: 'read' | 'write', connector: ConnectorState) => void",
+      fetchOrders: "(repId: string, all: OrderStatus[]) => OrderStatus[]",
+      writeNote: "(note: VisitNote, approvalId: ApprovalId, connector: ConnectorState) => NoteRef",
     },
   },
   {
@@ -207,8 +222,31 @@ export const MODULES: ModuleSpec[] = [
     layer: "adapter",
     path: "packages/adapters/src/catalogue.ts",
     exports: {
-      resolveReferences: "(spoken: string[]) => Promise<ProductRef[]>",
+      resolveReferences: "(spoken: string[], catalogue: Record<string,string>) => ProductRef[]",
+      activePromotions: "(today: Date, promos: Promo[]) => Promo[]",
+      filterByFamily: "(family: string, refs: CatalogueRef[]) => CatalogueRef[]",
     },
+  },
+  {
+    id: "adapters/equivalence",
+    layer: "adapter",
+    path: "packages/adapters/src/equivalence.ts",
+    exports: {
+      findEquivalent: "(competitorRef: string, brand: Brand) => Equivalence | null",
+      coverageReport: "(brand: Brand) => { covered: number; total: number; gaps: string[] }",
+    },
+  },
+  {
+    id: "adapters/powerbi",
+    layer: "adapter",
+    path: "packages/adapters/src/powerbi.ts",
+    exports: { fetchExtract: "(name: string, mode: AccessMode) => Row[]" },
+  },
+  {
+    id: "adapters/sap",
+    layer: "adapter",
+    path: "packages/adapters/src/sap.ts",
+    exports: { fetchMasterData: "(kind: 'product' | 'order', via: 'api' | 'extract') => Row[]" },
   },
   {
     id: "adapters/osrm",
@@ -282,6 +320,48 @@ export const MODULES: ModuleSpec[] = [
   },
 
   // ------------------------------------------------------------------ ops --
+  {
+    id: "ops/security",
+    layer: "ops",
+    path: "ops/security/controls.ts",
+    exports: {
+      assertEncryption: "(channel: { tls: boolean; atRest: boolean }) => void",
+      assertEnvironmentSeparation: "(env: 'test' | 'prod', dataset: 'sample' | 'production') => void",
+      penTestGate: "(report: { passed: boolean; date: string } | null) => void",
+    },
+  },
+  {
+    id: "ops/compliance",
+    layer: "ops",
+    path: "ops/compliance/dpia.ts",
+    exports: { dpiaRecord: "(purpose: string, register: string[]) => void" },
+  },
+  {
+    id: "ops/metrics",
+    layer: "ops",
+    path: "ops/metrics/basket.ts",
+    exports: {
+      captureBaseline: "(name: string, value: number, store?: BaselineStore) => void",
+      qualifiedAppointments: "(visits: Visit[], repId: string, days: number) => number",
+      netSellingTime: "(visits: Visit[]) => number",
+      adminHoursSaved: "(before: number, after: number) => number",
+      notesWithoutRetyping: "(notes: NoteRef[]) => number",
+      followUpDelay: "(pairs: { visitAt: string; followUpAt: string }[], store?: BaselineStore) => number",
+      newBaselineStore: "() => BaselineStore",
+    },
+  },
+  {
+    id: "ops/reversibility",
+    layer: "ops",
+    path: "ops/reversibility/export.ts",
+    exports: { exportAll: "(stores: Record<string, unknown[]>) => Record<string, string>" },
+  },
+  {
+    id: "ops/delivery",
+    layer: "ops",
+    path: "ops/delivery/acceptance.ts",
+    exports: { acceptanceRecord: "(milestone: string, criteria: { name: string; met: boolean }[]) => AcceptanceRef" },
+  },
   {
     id: "ops/onboarding",
     layer: "ops",
